@@ -1,5 +1,6 @@
 // Runs the real migrations in an in-process Postgres and checks the permission rules.
 import { beforeAll, expect, test } from 'vitest'
+import { SEDARIM } from '../src/domain/types'
 import { openDatabase, uuid, type TestDatabase } from './postgres'
 
 const [ADMIN, MEMBER, OTHER, STRANGER, GUESSER] = [1, 2, 3, 4, 5].map(uuid) as [string, string, string, string, string]
@@ -79,6 +80,7 @@ test('one row per seder', async () => {
   await expect(set(39, `seder = 'morning'`)).rejects.toThrow(/no_overlap/)
   await set(39, `seder = 'evening'`)
   await expect(set(39, `seder = 'night'`)).rejects.toThrow(/seder/)
+  for (const seder of SEDARIM.filter((s) => s !== 'morning')) await set(39, `seder = '${seder}'`)
 })
 
 test('deleting: author or admin only, and never someone who has chavrutas', async () => {

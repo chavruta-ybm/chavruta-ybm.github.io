@@ -12,8 +12,8 @@ export interface Person {
   version?: string
 }
 
-/** Part of the day, or the emuna seder. */
-export const SEDARIM = ['morning', 'noon', 'evening', 'emuna'] as const
+/** Part of the day, in order, or the emuna seder. The database has the same list in a check constraint. */
+export const SEDARIM = ['morning', 'lunch', 'noon', 'evening', 'emuna'] as const
 export type Seder = (typeof SEDARIM)[number]
 
 /**
@@ -31,7 +31,7 @@ export interface Chavruta {
   toYear: number | null
   /** Null when not recorded. */
   seder: Seder | null
-  /** Learned as equals although their machzorim differ, so neither is called older or younger. Same on all rows of a pair. */
+  /** Learn as equals although their machzorim differ, in the same shiur or not, so neither is called older or younger. Same on all rows of a pair. */
   sameShiur: boolean
   /** What they learned. Optional free text, '' when not given. */
   topic: string

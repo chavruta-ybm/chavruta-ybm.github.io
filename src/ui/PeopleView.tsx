@@ -9,7 +9,10 @@ import { t } from './text'
 export function PeopleView() {
   const { data, graph } = useApp()
   const [query, setQuery] = useState('')
-  const found = data.people.filter((p) => matchesName(p, query)).sort(compareNames)
+  // Students loaded from the yeshiva's list have no chavruta yet, and are many. They show up when searched for.
+  const searching = query.trim() !== ''
+  const found = data.people.filter((p) => (searching ? matchesName(p, query) : degree(graph, p.id) > 0)).sort(compareNames)
+  const waiting = searching ? 0 : data.people.length - found.length
 
   const groups = new Map<number, Person[]>()
   for (const p of found) groups.set(p.machzor ?? 0, [...(groups.get(p.machzor ?? 0) ?? []), p])
@@ -19,7 +22,8 @@ export function PeopleView() {
     <section className="page">
       <input type="search" className="search" value={query} onChange={(e) => setQuery(e.target.value)}
         placeholder={t.search} aria-label={t.search} />
-      {found.length === 0 && <p className="muted">{t.nobodyFound}</p>}
+      {searching && found.length === 0 && <p className="muted">{t.nobodyFound}</p>}
+      {waiting > 0 && <p className="muted">{t.waiting(waiting)}</p>}
       {ordered.map(([machzor, people]) => (
         <section key={machzor} className="cohort">
           <h2>{machzor ? t.machzorN(machzor) : t.noMachzor} <span className="muted">{people.length}</span></h2>

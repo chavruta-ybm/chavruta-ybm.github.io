@@ -10,7 +10,7 @@ export function whenText(c: Chavruta): string {
 /**
  * What `other` was to `person`: חברותא בוגרת or חברותא צעירה. Machzorim are numbered from the
  * yeshiva's first, so the lower number is the older one. '' for the same machzor, when one is
- * missing, or when the two are marked as the same shiur.
+ * missing, or when the two are marked as equals.
  */
 export function ageText(person: Person, other: Person, periods: Chavruta[]): string {
   if (periods.some((c) => c.sameShiur)) return ''

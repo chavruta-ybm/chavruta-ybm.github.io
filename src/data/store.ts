@@ -6,7 +6,7 @@ export type Session =
   | { status: 'needsCode'; email: string; /** What became of an invite link that was just tried. */ invite?: 'refused' | 'failed' }
   /** An admin took their access away. */
   | { status: 'blocked'; email: string }
-  | { status: 'ready'; userId: string | null; email: string | null; isAdmin: boolean }
+  | { status: 'ready'; userId: string | null; email: string | null; /** As in their Google account. */ name?: string | null; isAdmin: boolean }
 
 /** Thrown by `save` when someone else changed or deleted the row after it was loaded. */
 export class ConflictError extends Error {}

@@ -48,8 +48,8 @@ in `.env.example` set, it runs in **shared mode** on Supabase: [docs/SETUP-SHARE
 4. **Years are Hebrew years as numbers** (5784). Either both are set or both are null (unknown).
 5. **A machzor is stored as a number** and shown in letters. The form takes either (`parseNumeral`).
    **חברותא בוגרת / צעירה is never stored.** `ageText` works it out: the lower machzor is the older.
-   Nothing is shown for the same machzor, a missing one, or a pair marked `sameShiur`. The form keeps
-   that mark equal on all of a pair's rows. Two sedarim in the same years are two rows.
+   Nothing is shown for the same machzor, a missing one, or a pair marked `sameShiur`, which means
+   "equals" whether or not they were in the same shiur. The form keeps that mark equal on all of a pair's rows. Two sedarim in the same years are two rows.
 6. **Permissions live in the database.** `canDelete` only decides whether to show a button. Change a
    rule in SQL first, with a test in `database.test.ts`.
 7. **Validation exists twice**, in `chavrutaProblem` and as SQL constraints. Change both.
@@ -85,7 +85,9 @@ when a change comes with a new migration, run it in Supabase's SQL Editor **befo
 
 The menu's file loading takes two formats with the same rows. `chavruta-tree` is a backup and replaces.
 `chavruta-list` only adds what is missing (`src/domain/additions.ts`), and is how chavrutas from the
-yeshiva's student portal come in, with its developer's permission. Such files hold real names: keep
+yeshiva's student portal come in, with its developer's permission. So did the names and machzorim of its
+students and alumni, and its rabbis' names, so that they can be picked. Someone without a chavruta is an ordinary row in
+`people`: not in the tree, and in the people page only when searched for. Such files hold real names: keep
 them in `private/`, which git ignores.
 
 ## Joining
@@ -93,6 +95,13 @@ them in `private/`, which git ignores.
 `src/data/invite.ts`: an invite link is `<site>/#/join/<code>`. The code is kept in the browser through
 Google sign-in and used once. The owner did not want students typing a code. The database still checks
 the code, so the protection is the link itself: whoever has it can join.
+
+## Who is using it
+
+On the first visit in shared mode, `WhoAmI.tsx` asks who you are, and the tree then opens on you. The
+answer is kept in the browser, not in the database, so it is asked once per device and forgotten on
+signing out or choosing "אני לא …" in the menu. If the Google name matches exactly one person, that person is already filled in.
+`mostConnected` is only for whoever skipped the question.
 
 ## Privacy page
 
@@ -121,10 +130,13 @@ against a stand-in API.
 
 **Live site:** https://chavruta-ybm.github.io/, published by GitHub Actions. The first
 address was https://chavruta-ybm.netlify.app. The Supabase project was created in December 2026.
-Migrations `0001` to `0003` have been run on it. Checked on the live project: without signing in, every
+Migrations `0001` to `0003` have been run on it; `0004` (lunch break) was handed to the owner to run. Checked on the live project: without signing in, every
 table and the admin functions refuse access.
 
 **Not yet tested:** adding, editing and the admin tools on the live site, and real phones.
+
+A read-only version of the tree is being added to the yeshiva's student portal. Its state is in
+`private/portal-pr.md`, on the owner's computer only.
 
 Known limits:
 - A group of three is recorded as three pairs.

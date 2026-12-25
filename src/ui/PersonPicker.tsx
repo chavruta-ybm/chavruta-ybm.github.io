@@ -13,7 +13,9 @@ interface Props {
   onCreate?(typed: string): void
 }
 
-/** Search-as-you-type list. Arrow keys and Enter work; the list is short, so no library. */
+const SHOWN = 8
+
+/** Search-as-you-type list. Arrow keys and Enter work; few are shown at once, so no library. */
 export function PersonPicker({ label, value, onChange, onCreate }: Props) {
   const { data, graph } = useApp()
   const [query, setQuery] = useState('')
@@ -36,10 +38,10 @@ export function PersonPicker({ label, value, onChange, onCreate }: Props) {
     )
 
   const typed = query.trim()
-  const matches = data.people
-    .filter((p) => matchesName(p, query))
+  const found = data.people.filter((p) => matchesName(p, query))
+  const matches = found
     .sort((a, b) => (typed ? 0 : degree(graph, b.id) - degree(graph, a.id)) || compareNames(a, b))
-    .slice(0, 8)
+    .slice(0, SHOWN)
   const options: { key: string; text: string; detail?: string; pick(): void }[] = matches.map((p: Person) => ({
     key: p.id,
     text: fullName(p),
@@ -79,6 +81,7 @@ export function PersonPicker({ label, value, onChange, onCreate }: Props) {
               {o.text} {o.detail && <span className="muted">{o.detail}</span>}
             </li>
           ))}
+          {found.length > SHOWN && <li className="muted">{t.moreMatches(found.length - SHOWN)}</li>}
           {options.length === 0 && <li className="muted">{t.nobodyFound}</li>}
         </ul>
       )}

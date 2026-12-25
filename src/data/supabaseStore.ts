@@ -92,7 +92,7 @@ export class SupabaseStore implements Store {
     if (error) throw error
     if (!member) return { status: 'needsCode', email: user.email ?? '' }
     if (member.role === 'blocked') return { status: 'blocked', email: user.email ?? '' }
-    return { status: 'ready', userId: user.id, email: user.email ?? null, isAdmin: member.role === 'admin' }
+    return { status: 'ready', userId: user.id, email: user.email ?? null, name: (user.user_metadata?.full_name as string | undefined) ?? null, isAdmin: member.role === 'admin' }
   }
 
   async signIn() {
@@ -142,13 +142,20 @@ export class SupabaseStore implements Store {
 
   readonly admin: AdminTools = {
     history: async (limit) => {
-      const [changes, members] = await Promise.all([
-        this.db.from('history').select('*').order('id', { ascending: false }).limit(limit),
-        this.all<{ user_id: string; email: string | null }>('members', 'user_id'),
-      ])
-      if (changes.error) throw changes.error
+      const members = await this.all<{ user_id: string; email: string | null }>('members', 'user_id')
+      const changes: HistoryRow[] = []
+      while (changes.length < limit) {
+        const size = Math.min(PAGE, limit - changes.length)
+        let query = this.db.from('history').select('*').order('id', { ascending: false }).limit(size)
+        // By id and not by position, since rows may be added at the top meanwhile.
+        if (changes.length) query = query.lt('id', changes.at(-1)!.id)
+        const { data, error } = await query
+        if (error) throw error
+        changes.push(...(data as HistoryRow[]))
+        if (data.length < size) break
+      }
       const emails = new Map(members.map((m) => [m.user_id, m.email]))
-      return (changes.data as HistoryRow[]).map((h): Change => {
+      return changes.map((h): Change => {
         const read = (row: HistoryRow['old_row']) =>
           row && (h.table_name === 'people' ? toPerson(row as PersonRow) : toChavruta(row as ChavrutaRow))
         const by = (h.changed_by && emails.get(h.changed_by)) || null

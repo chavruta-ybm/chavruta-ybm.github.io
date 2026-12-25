@@ -12,7 +12,7 @@ import { go, to } from './router'
 import { t } from './text'
 
 /** Saves, and returns what to tell the user if it did not work. */
-async function save(app: AppState, rows: Partial<Snapshot>): Promise<string | null> {
+export async function save(app: AppState, rows: Partial<Snapshot>): Promise<string | null> {
   let problem = t.saveFailed
   const ok = await app.change(() => app.store.save(rows).catch((e: unknown) => {
     if (e instanceof ConflictError) problem = t.conflict
@@ -21,7 +21,7 @@ async function save(app: AppState, rows: Partial<Snapshot>): Promise<string | nu
   return ok ? null : problem
 }
 
-const tidy = (p: Person): Person => ({ ...p, firstName: p.firstName.trim(), lastName: p.lastName.trim() })
+export const tidy = (p: Person): Person => ({ ...p, firstName: p.firstName.trim(), lastName: p.lastName.trim() })
 
 /** Takes letters or digits, and turns into letters on leaving the field. */
 function MachzorField({ value, onChange }: { value: number | null; onChange(value: number | null): void }) {
@@ -66,9 +66,9 @@ function PersonFields({ person, onChange }: { person: Person; onChange(p: Person
 }
 
 /** One side of a chavruta: someone from the tree, or a new person typed in place. */
-type Side = { id: string | null; fresh: Person | null }
+export type Side = { id: string | null; fresh: Person | null }
 
-function SideField({ label, side, onChange }: { label: string; side: Side; onChange(s: Side): void }) {
+export function SideField({ label, side, onChange }: { label: string; side: Side; onChange(s: Side): void }) {
   if (!side.fresh)
     return (
       <PersonPicker label={label} value={side.id} onChange={(id) => onChange({ id, fresh: null })}
@@ -184,7 +184,8 @@ export function ChavrutaForm({ draft, onClose }: { draft: ChavrutaDraft; onClose
         <Choice<Seder | null> label={t.seder} value={seder} onChange={setSeder}
           options={[...SEDARIM.map((s) => [s, t.sederNames[s]] as const), [null, t.noSeder]]} />
         {agesDiffer && (
-          <label className="check"><input type="checkbox" checked={equals} onChange={(e) => setSameShiur(e.target.checked)} /> {t.sameShiur}</label>
+          <Choice<'byAge' | 'equal'> label={t.level} value={equals ? 'equal' : 'byAge'} onChange={(v) => setSameShiur(v === 'equal')}
+            options={[['byAge', t.levels.byAge], ['equal', t.levels.equal]]} />
         )}
         <label className="field"><span className="label">{t.topic} <span className="muted">({t.optional})</span></span>
           <input value={topic} maxLength={120} onChange={(e) => setTopic(e.target.value)} />

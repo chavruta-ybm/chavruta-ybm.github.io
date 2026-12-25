@@ -7,7 +7,9 @@ import { currentHebrewYear, formatYears, gematria, hebrewYear, parseNumeral } fr
 import { layoutTree, NODE_H, NODE_W, packedLayout, radialLayout } from '../src/domain/layout'
 import { matchesName, sameName } from '../src/domain/search'
 import type { Chavruta, Person, Snapshot } from '../src/domain/types'
+import { inBatches } from '../src/ui/HistoryView'
 import { ageText } from '../src/ui/period'
+import { guessMe } from '../src/ui/WhoAmI'
 
 const person = (id: string, extra: Partial<Person> = {}): Person => ({
   id, firstName: id, lastName: '', isRabbi: false, machzor: null, createdBy: null, ...extra,
@@ -203,4 +205,27 @@ describe('adding a list', () => {
     const tree = { people: list.people, chavrutot: [{ ...pair('x', 'y', 5780), sameShiur: true }] }
     expect(onlyNew(tree, list).chavrutot[0]!.sameShiur).toBe(true)
   })
+})
+
+test('a loaded list is one entry in the history, a few changes are not', () => {
+  const change = (id: number, at: string) => ({ id, at, by: 'x', action: 'added' as const, before: null, after: person(String(id)) })
+  const loaded = Array.from({ length: 50 }, (_, i) => change(100 - i, 'noon'))
+  const groups = inBatches([change(103, 'later'), change(102, 'late'), change(101, 'late'), ...loaded, change(1, 'early')])
+  expect(groups.map((g) => g.length)).toEqual([1, 1, 1, 50, 1])
+})
+
+test('two namesakes in a list are two people, even when one has no machzor', () => {
+  const a = { ...person('a'), firstName: 'גלעד', lastName: 'וייס', machzor: 46 }
+  const b = { ...a, id: 'b', machzor: null }
+  expect(onlyNew({ people: [a], chavrutot: [] }, { people: [a, b], chavrutot: [] }).people).toEqual([b])
+  expect(onlyNew({ people: [a], chavrutot: [] }, { people: [b], chavrutot: [] }).people).toEqual([])
+})
+
+test('the Google name picks out one person, never one of two namesakes', () => {
+  const a = { ...person('a'), firstName: 'יונתן', lastName: 'כהן' }
+  const b = { ...person('b'), firstName: 'משה', lastName: 'בן דוד' }
+  expect(guessMe([a, b], 'משה בן דוד')).toBe('b')
+  expect(guessMe([a, b, { ...a, id: 'c' }], 'יונתן כהן')).toBeNull()
+  expect(guessMe([a, b], 'Moshe')).toBeNull()
+  expect(guessMe([a, b], null)).toBeNull()
 })

@@ -57,6 +57,18 @@ test('history names who did what', async () => {
   expect(change).toMatchObject({ id: 7, at: 'now', by: 'a@example.com', action: 'deleted', before: { firstName: 'f1' }, after: null })
 })
 
+test('history goes past the 1000-row page limit', async () => {
+  const { store, calls } = storeWith((url) => {
+    if (url.pathname.endsWith('/members')) return []
+    const below = Number(url.searchParams.get('id')?.replace('lt.', '') ?? 1301)
+    return Array.from({ length: Math.min(Number(url.searchParams.get('limit')), below - 1) }, (_, i) => (
+      { id: below - 1 - i, table_name: 'people', action: 'INSERT', old_row: null, new_row: personRow(1), changed_by: null, changed_at: 'now' }))
+  })
+  const changes = await store.admin.history(2100)
+  expect(changes.map((c) => c.id)).toEqual(Array.from({ length: 1300 }, (_, i) => 1300 - i))
+  expect(calls).toHaveLength(3)
+})
+
 test('members come with their role, and a role change names the member', async () => {
   const { store, calls } = storeWith(() => [{ user_id: 'u', name: 'n', email: 'a@example.com', role: 'admin', joined_at: 'then' }])
   expect(await store.admin.members()).toEqual([{ id: 'u', name: 'n', email: 'a@example.com', role: 'admin', joinedAt: 'then' }])

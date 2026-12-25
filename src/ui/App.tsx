@@ -5,6 +5,7 @@ import { sampleData } from '../data/sample'
 import { ConflictError, type Session, type Store } from '../data/store'
 import { onlyNew } from '../domain/additions'
 import { buildGraph, mostConnected } from '../domain/graph'
+import { fullName } from '../domain/search'
 import type { Person, Snapshot } from '../domain/types'
 import { Brand } from './Brand'
 import { AppContext, type AppState, type ChavrutaDraft } from './context'
@@ -18,7 +19,11 @@ import { PeopleView } from './PeopleView'
 import { PersonPanel } from './PersonPanel'
 import { go, to, useRoute } from './router'
 import { TreeView } from './TreeView'
+import { WhoAmI } from './WhoAmI'
 import { t } from './text'
+
+/** Kept instead of a person's id by whoever would rather not say who they are. */
+const SKIPPED = '-'
 
 /** A small per-device preference. */
 function usePreference(key: string) {
@@ -99,6 +104,7 @@ export function App({ store }: { store: Store }) {
 
   const has = (id: string | null) => (id && graph.people.has(id) ? id : null)
   const rootId = (route.view === 'tree' && has(route.id)) || has(me) || mostConnected(graph)
+  const askWho = store.kind === 'shared' && route.view === 'tree' && !route.id && !has(me) && me !== SKIPPED
   const admin = (session.isAdmin && store.admin) || null
   const app: AppState = {
     admin,
@@ -137,6 +143,8 @@ export function App({ store }: { store: Store }) {
             {store.kind === 'device' && <button onClick={() => change(() => store.save(sampleData()), t.saveFailed)}>{t.loadSample}</button>}
           </div>
         </main>
+      ) : askWho ? (
+        <WhoAmI onSkip={() => setMe(SKIPPED)} />
       ) : route.view === 'people' ? (
         <main><PeopleView /></main>
       ) : route.view === 'history' && admin ? (
@@ -237,8 +245,16 @@ function Menu({ app }: { app: AppState }) {
           </>
         )}
         {store.kind === 'device' && data.people.length > 0 && <button className="danger" onClick={run(clear)}>{t.clear}</button>}
+        {store.kind === 'shared' && (
+          <button onClick={run(() => { app.setMe(null); go(to.tree()) })}>
+            {app.me ? t.switchMe(fullName(app.graph.people.get(app.me)!)) : t.whoAmI}
+          </button>
+        )}
         {store.kind === 'shared' && session.status === 'ready' && (
-          <button onClick={run(() => void app.change(() => store.signOut()))}>{t.signOut} ({session.email})</button>
+          <button onClick={run(() => void app.change(async () => {
+            await store.signOut()
+            app.setMe(null) // the next one to sign in on this device may be somebody else
+          }))}>{t.signOut} ({session.email})</button>
         )}
       </div>
       <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => void importFile(e.currentTarget)} />

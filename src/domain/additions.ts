@@ -14,10 +14,12 @@ export function onlyNew(existing: Snapshot, list: Snapshot): Snapshot {
   const byName = new Map<string, Person[]>()
   for (const p of existing.people) byName.set(name(p), [...(byName.get(name(p)) ?? []), p])
 
+  const listed = new Set(list.people.map((p) => p.id))
   const idInTree = new Map<string, string>()
   const people: Person[] = []
   for (const p of list.people) {
-    const namesakes = byName.get(name(p)) ?? []
+    // A namesake with their own row in the list is somebody else.
+    const namesakes = (byName.get(name(p)) ?? []).filter((q) => !listed.has(q.id))
     const known = byId.get(p.id)
       ?? namesakes.find((q) => q.machzor === p.machzor)
       ?? namesakes.find((q) => q.machzor === null || p.machzor === null)

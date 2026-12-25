@@ -26,6 +26,7 @@ export function PersonPanel({ person }: { person: Person }) {
         <button className="primary" onClick={() => app.editChavruta({ withPerson: person.id })}>{t.add}</button>
         {me && !isMe && <button onClick={() => go(to.path(me, person.id))}>{t.howConnected}</button>}
         {!me && <button onClick={() => app.setMe(person.id)}>{t.me}</button>}
+        {isMe && <button onClick={() => app.setMe(null)}>{t.notMe}</button>}
       </div>
 
       <ul className="chavrutot">
@@ -52,7 +53,6 @@ export function PersonPanel({ person }: { person: Person }) {
       <footer>
         <button className="quiet" onClick={() => app.editPerson(person)}>{t.editPerson}</button>
         {app.admin && <button className="quiet" onClick={() => app.mergeInto(person)}>{t.mergeOpen}</button>}
-        {isMe && <button className="quiet" onClick={() => app.setMe(null)}>{t.notMe}</button>}
         {canDelete(app.session, person) && (
           <button className="quiet" onClick={async () => {
             if (neighbors.length) return app.notify(t.cannotDeletePerson)
