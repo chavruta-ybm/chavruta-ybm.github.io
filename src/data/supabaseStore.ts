@@ -1,6 +1,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import type { Chavruta, Person, Seder, Snapshot } from '../domain/types'
-import { ConflictError, type AdminTools, type Change, type Session, type Store } from './store'
+import { ConflictError, type AdminTools, type Change, type Member, type Session, type Store } from './store'
 
 interface PersonRow {
   id: string
@@ -91,6 +91,7 @@ export class SupabaseStore implements Store {
     const { data: member, error } = await this.db.from('members').select('role').eq('user_id', user.id).maybeSingle()
     if (error) throw error
     if (!member) return { status: 'needsCode', email: user.email ?? '' }
+    if (member.role === 'blocked') return { status: 'blocked', email: user.email ?? '' }
     return { status: 'ready', userId: user.id, email: user.email ?? null, isAdmin: member.role === 'admin' }
   }
 
@@ -157,9 +158,16 @@ export class SupabaseStore implements Store {
     undo: async (changeId) => void (await this.call('undo_change', { change_id: changeId })),
     undoFrom: async (changeId) => (await this.call('undo_from', { change_id: changeId })) as { undone: number; skipped: number },
     merge: async (keep, extra) => void (await this.call('merge_people', { keep, extra })),
+    members: async () => {
+      const rows = (await this.call('member_list')) as { user_id: string; name: string | null; email: string | null; role: Member['role']; joined_at: string }[]
+      return rows.map((r) => ({ id: r.user_id, name: r.name, email: r.email, role: r.role, joinedAt: r.joined_at }))
+    },
+    setRole: async (memberId, role) => void (await this.call('set_member_role', { member: memberId, new_role: role })),
+    inviteCode: async () => (await this.call('invite_code')) as string | null,
+    newInviteCode: async () => (await this.call('new_invite_code')) as string,
   }
 
-  private async call(name: string, args: Record<string, unknown>): Promise<unknown> {
+  private async call(name: string, args: Record<string, unknown> = {}): Promise<unknown> {
     const { data, error } = await this.db.rpc(name, args)
     if (error) throw error
     return data

@@ -17,6 +17,8 @@ real project has got is under Status in `AGENTS.md`.
    the old one. People who already joined stay in. To see the current link without changing it:
 
        select 'https://your-site/#/join/' || join_code as invite_link from settings;
+
+   Admins can also see, copy and replace the link in the app: menu → חברים והרשאות.
 3. **Google sign-in.** In Google Cloud, create an OAuth client of type "Web application". Its redirect
    address is shown in Supabase under Authentication → Providers → Google. Paste the client ID and
    secret there.
@@ -27,14 +29,16 @@ real project has got is under Status in `AGENTS.md`.
    Do not upload a logo there: that makes Google require verification.
 4. **Keys.** Copy `.env.example` to `.env.local`. Fill in the project URL and the public key (called
    "anon" or "publishable"). Never use the `service_role` or secret key: it bypasses every rule.
-5. **Publish.** `npm run build`, then upload `dist/` to any static host, for example by dragging the
-   folder to Netlify. Without the two variables the build stops. Check that the site opens on the Google
-   sign-in screen. The values are in the Supabase dashboard under Connect.
-   They are public by design and reach every visitor's browser, but are kept out of this repository.
+5. **Publish.** On GitHub: Settings → Pages → Source: GitHub Actions. Then, under Settings → Secrets and
+   variables → Actions → Variables, add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` with the values
+   from step 4. From then on every push to `main` tests, builds and publishes
+   (`.github/workflows/publish.yml`). Without the two variables the build stops.
+   The values are public by design and reach every visitor's browser, but are kept out of this repository.
    Never commit the invite link: whoever has it can join.
+   Any other static host works too: run `npm run build` and upload `dist/`.
 6. **Allowed address.** In Supabase, Authentication → URL Configuration, set the site's address as the
-   Site URL and add it to the redirect list.
-7. **Make yourself admin.** Open the invite link, sign in, then run:
+   Site URL and add it to the redirect list, including the folder and the slash at the end.
+7. **Make yourself admin.** Only the first admin is made this way. Open the invite link, sign in, then run:
 
        update members set role = 'admin' where email = 'you@example.com';
 
@@ -47,10 +51,12 @@ real project has got is under Status in `AGENTS.md`.
 | Not joined | nothing | no | no |
 | Member | everything | yes | only rows they added |
 | Admin | everything, and the history | yes | anything |
+| Blocked | nothing | no | no |
 
-Admins also get, in the app: the history with undo, merging of double entries, and loading a backup.
+Admins also get, in the app: the history with undo, merging of double entries, loading a backup, and
+the members page, where they change roles, block someone and replace the invite link.
 
-To remove someone, delete their row in `members` and make a new invite link.
+To take someone's access away, block them there. If they may have passed the invite link on, replace it too.
 Every change is kept in `history` with who made it and what was there before.
 
 Check Supabase's current free-plan terms before relying on it. Free projects have been paused after

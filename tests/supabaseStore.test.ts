@@ -57,6 +57,14 @@ test('history names who did what', async () => {
   expect(change).toMatchObject({ id: 7, at: 'now', by: 'a@example.com', action: 'deleted', before: { firstName: 'f1' }, after: null })
 })
 
+test('members come with their role, and a role change names the member', async () => {
+  const { store, calls } = storeWith(() => [{ user_id: 'u', name: 'n', email: 'a@example.com', role: 'admin', joined_at: 'then' }])
+  expect(await store.admin.members()).toEqual([{ id: 'u', name: 'n', email: 'a@example.com', role: 'admin', joinedAt: 'then' }])
+  await store.admin.setRole('u', 'blocked')
+  expect(calls[1]!.url.pathname).toBe('/rest/v1/rpc/set_member_role')
+  expect(JSON.parse(calls[1]!.body)).toEqual({ member: 'u', new_role: 'blocked' })
+})
+
 test('a delete the database ignored is reported as a failure', async () => {
   await expect(storeWith(() => []).store.deletePerson('p')).rejects.toThrow(/not allowed/)
   await expect(storeWith(() => [{ id: 'p' }]).store.deletePerson('p')).resolves.toBeUndefined()

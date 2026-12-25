@@ -11,6 +11,7 @@ import { Dialog } from './Dialog'
 import { ChavrutaForm, MergeForm, PersonForm } from './forms'
 import { Gate } from './Gate'
 import { HistoryView } from './HistoryView'
+import { MembersView } from './MembersView'
 import { PathView } from './PathView'
 import { PeopleView } from './PeopleView'
 import { PersonPanel } from './PersonPanel'
@@ -139,6 +140,8 @@ export function App({ store }: { store: Store }) {
         <main><PeopleView /></main>
       ) : route.view === 'history' && admin ? (
         <main><HistoryView admin={admin} /></main>
+      ) : route.view === 'members' && admin ? (
+        <main><MembersView admin={admin} /></main>
       ) : route.view === 'path' ? (
         <main><PathView a={route.a} b={route.b} /></main>
       ) : (
@@ -221,6 +224,7 @@ function Menu({ app }: { app: AppState }) {
             <button onClick={run(exportFile)}>{t.export}</button>
             {(store.kind === 'device' || app.admin) && <button onClick={run(() => file.current!.click())}>{t.import}</button>}
             {app.admin && <button onClick={run(() => go(to.history()))}>{t.history}</button>}
+            {app.admin && <button onClick={run(() => go(to.members()))}>{t.members}</button>}
           </>
         )}
         {store.kind === 'device' && data.people.length > 0 && <button className="danger" onClick={run(clear)}>{t.clear}</button>}

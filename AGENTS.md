@@ -32,9 +32,11 @@ in `.env.example` set, it runs in **shared mode** on Supabase: [docs/SETUP-SHARE
 |---|---|
 | `src/domain/` | Plain TypeScript, no browser or React. `types.ts` data model, `graph.ts` tree, shortest path and validation, `layout.ts` radial layout, `hebrew.ts` years and gematria, `search.ts` names |
 | `src/data/store.ts` | The interface between the app and its storage. `deviceStore.ts` and `supabaseStore.ts` implement it; `index.ts` picks one |
-| `src/ui/` | React. `App.tsx` loading and shell, `TreeView.tsx`, `PersonPanel.tsx`, `PeopleView.tsx`, `PathView.tsx`, `HistoryView.tsx` (admins), `forms.tsx`, `text.ts` every visible string |
+| `src/ui/` | React. `App.tsx` loading and shell, `TreeView.tsx`, `PersonPanel.tsx`, `PeopleView.tsx`, `PathView.tsx`, `HistoryView.tsx` and `MembersView.tsx` (admins), `forms.tsx`, `text.ts` every visible string |
 | `supabase/migrations/` | The whole backend: tables, constraints, permissions, history |
-| `tests/` | `postgres.ts` runs the real migrations in an in-process Postgres, for `database.test.ts` and `admin.test.ts` |
+| `tests/` | `postgres.ts` runs the real migrations in an in-process Postgres, for `database.test.ts`, `admin.test.ts` and `members.test.ts` |
+| `.github/workflows/publish.yml` | Every push to `main`: tests, build, GitHub Pages |
+| `old-address/` | What the first address, on Netlify, serves: a redirect that keeps invite links working |
 
 ## Rules that are easy to break
 
@@ -44,7 +46,8 @@ in `.env.example` set, it runs in **shared mode** on Supabase: [docs/SETUP-SHARE
    the other links as `crossLinks`. Do not drop them.
 3. **The data is never complete.** Say "no chain yet", not "not connected". Never infer a chavruta.
 4. **Years are Hebrew years as numbers** (5784). Either both are set or both are null (unknown).
-5. **חברותא בוגרת / צעירה is never stored.** `ageText` works it out: the lower machzor is the older.
+5. **A machzor is stored as a number** and shown in letters. The form takes either (`parseNumeral`).
+   **חברותא בוגרת / צעירה is never stored.** `ageText` works it out: the lower machzor is the older.
    Nothing is shown for the same machzor, a missing one, or a pair marked `sameShiur`. The form keeps
    that mark equal on all of a pair's rows. Two sedarim in the same years are two rows.
 6. **Permissions live in the database.** `canDelete` only decides whether to show a button. Change a
@@ -65,6 +68,18 @@ in `.env.example` set, it runs in **shared mode** on Supabase: [docs/SETUP-SHARE
 wipes out someone else's correction. Merging is for one person entered twice, and can itself be undone
 from the history. Loading a backup is limited to admins in the menu only: any member could already
 make the same edits by hand.
+
+Roles are `member`, `admin` and `blocked`, changed in the app under חברים והרשאות. Blocking keeps the
+row in `members`, so the invite link does not let that account back in. Deleting the row would. Nobody
+can change their own role, so there is always an admin.
+
+## Publishing
+
+The repository belongs to the GitHub organization `chavruta-ybm` and is named `chavruta-ybm.github.io`,
+which is what gives the site its address. Renaming either one changes the address.
+
+Pushing to `main` publishes. If a test fails, the live site stays as it was. The database is separate:
+when a change comes with a new migration, run it in Supabase's SQL Editor **before** pushing.
 
 ## Joining
 
@@ -97,15 +112,16 @@ permission. To rebrand, replace those three files, the colours at the top of `sr
 Working and tested: everything in device mode, the database rules, and the shared-mode adapter
 against a stand-in API.
 
-**Live site:** https://chavruta-ybm.netlify.app, uploaded by hand from `dist/`, on a Supabase project
-created in December 2026. Checked there: without signing in, every table refuses access; the sign-in
-screen, Google sign-in and invite links open. Migrations `0001` and `0002` have been
-run on it.
+**Live site:** https://chavruta-ybm.github.io/, published by GitHub Actions. The first
+address was https://chavruta-ybm.netlify.app. The Supabase project was created in December 2026.
+Migrations `0001` to `0003` have been run on it. Checked on the live project: without signing in, every
+table and the admin functions refuse access.
 
 **Not yet tested:** adding, editing and the admin tools on the live site, and real phones.
 
 Known limits:
 - A group of three is recorded as three pairs.
 - Changes by others appear when you return to the app, not live.
-- Making someone an admin, or removing a member, is done in the Supabase dashboard.
+- Role changes are not recorded in the history.
+- The first admin is made in the SQL Editor. Deleting someone's sign-in account is done in the Supabase dashboard.
 - No offline support in shared mode.

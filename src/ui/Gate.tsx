@@ -14,6 +14,9 @@ export function Gate({ store, session, onDone }: { store: Store; session: Sessio
     setProblem('')
     action().catch((e) => { console.error(e); setProblem(failure) })
   }
+  const signOut = (
+    <button type="button" className="quiet" onClick={() => attempt(async () => { await store.signOut(); onDone() }, t.signInFailed)}>{t.signOut}</button>
+  )
   return (
     <main className="welcome">
       <Brand large />
@@ -21,6 +24,11 @@ export function Gate({ store, session, onDone }: { store: Store; session: Sessio
         <>
           <p>{t.signInText}</p>
           <button className="primary" onClick={() => attempt(() => store.signIn(), t.signInFailed)}>{t.signIn}</button>
+        </>
+      ) : session.status === 'blocked' ? (
+        <>
+          <p>{t.blocked(session.email)}</p>
+          {signOut}
         </>
       ) : (
         <form onSubmit={(e) => {
@@ -32,7 +40,7 @@ export function Gate({ store, session, onDone }: { store: Store; session: Sessio
           </label>
           <p className="muted">{t.codeText}</p>
           <button className="primary">{t.join}</button>{' '}
-          <button type="button" className="quiet" onClick={() => attempt(async () => { await store.signOut(); onDone() }, t.signInFailed)}>{t.signOut}</button>
+          {signOut}
         </form>
       )}
       {shown && <p className="error" role="alert">{shown}</p>}

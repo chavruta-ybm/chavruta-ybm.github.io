@@ -1,5 +1,6 @@
 import type { ChavrutaProblem } from '../domain/graph'
 import { gematria } from '../domain/hebrew'
+import type { Member } from '../data/store'
 import type { Seder } from '../domain/types'
 
 /** Every visible string, in one place. */
@@ -35,7 +36,7 @@ export const t = {
 
   editChavruta: 'עריכת חברותא', who: 'מי', withWhom: 'עם מי', choosePerson: 'שם פרטי ומשפחה',
   addNew: (name: string) => `להוסיף את ${name} כאדם חדש`, change: 'החלפה', newPerson: 'אדם חדש',
-  firstName: 'שם פרטי', lastName: 'שם משפחה', rabbi: 'רב', machzorHint: 'מספר, אפשר להשאיר ריק',
+  firstName: 'שם פרטי', lastName: 'שם משפחה', rabbi: 'רב', machzorHint: 'ל״ה או 35', badMachzor: 'צריך לכתוב מחזור באותיות או במספר, למשל ל״ה או 35.',
   sameName: (who: string) => `כבר יש בעץ ${who}. אם זה אותו אדם, עדיף לבחור אותו מהרשימה.`,
   from: 'משנת', to: 'עד שנת', dontRemember: 'לא זוכרים באילו שנים',
   seder: 'סדר', noSeder: 'לא צוין',
@@ -73,6 +74,22 @@ export const t = {
   confirmUndoFrom: (who: string) => `לבטל את השינוי הזה ואת כל מה ש־${who} עשה אחריו? תיקונים מאוחרים של אחרים יישארו.`, undoFromYes: 'לבטל הכול',
   undoneCount: (undone: number, skipped: number) =>
     `${undone === 1 ? 'בוטל שינוי אחד' : `בוטלו ${undone} שינויים`}${skipped === 0 ? '' : skipped === 1 ? ', ושינוי אחד נשאר כי שונה מאז או שהוא בשימוש' : `, ו־${skipped} נשארו כי שונו מאז או שהם בשימוש`}.`,
+
+  members: 'חברים והרשאות', membersFailed: 'לא הצלחנו לטעון את רשימת החברים.',
+  membersIntro: 'חבר רואה את כל העץ, מוסיף ומתקן. מנהל יכול גם למחוק הכול, לבטל שינויים, לאחד כפילויות ולנהל את הדף הזה.',
+  roles: { member: 'חבר', admin: 'מנהל', blocked: 'חסום' } as Record<Member['role'], string>,
+  you: 'אתה', joined: (date: string) => `בעץ מאז ${date}`, roleOf: (who: string) => `ההרשאה של ${who}`, searchMembers: 'חיפוש לפי שם או אימייל',
+  confirmRole: {
+    member: (who) => `לתת ל־${who} הרשאה של חבר רגיל?`,
+    admin: (who) => `להפוך את ${who} למנהל? הוא יוכל לעשות כל מה שאתה יכול, כולל לשנות את ההרשאה שלך.`,
+    blocked: (who) => `לחסום את ${who}? לא תהיה לו גישה לעץ, גם לא דרך קישור ההזמנה. מה שהוא הוסיף יישאר.`,
+  } as Record<Member['role'], (who: string) => string>,
+  roleYes: { member: 'להפוך לחבר', admin: 'להפוך למנהל', blocked: 'לחסום' } as Record<Member['role'], string>,
+  roleFailed: 'ההרשאה לא השתנתה. אפשר לנסות שוב.',
+  inviteIntro: 'מי שפותח את הקישור נכנס עם Google ומצטרף. שולחים אותו רק לאנשי הישיבה.',
+  copy: 'העתקת הקישור', copied: 'הועתק', copyFailed: 'ההעתקה לא הצליחה. אפשר לסמן את הקישור ולהעתיק אותו ידנית.',
+  newLink: 'קישור חדש', confirmNewLink: 'ליצור קישור חדש? הקישור הקודם יפסיק לעבוד. מי שכבר הצטרף נשאר.', linkFailed: 'הקישור לא הוחלף. אפשר לנסות שוב.',
+  blocked: (email: string) => `לחשבון ${email} אין גישה לעץ. אם זו טעות, פנו למנהל העץ.`,
 
   mergeOpen: 'איחוד עם רישום כפול', mergeTitle: (name: string) => `איחוד רישום כפול של ${name}`, mergeWho: 'הרישום המיותר', merge: 'איחוד',
   mergeExplain: (keep: string, extra: string | null) => `כל החברותות של ${extra ?? 'הרישום המיותר'} יעברו אל ${keep}, והרישום המיותר יימחק.`,

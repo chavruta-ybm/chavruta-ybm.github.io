@@ -163,6 +163,13 @@ main { flex: 1; min-height: 0; overflow: auto; }
 
 .changes li { display: grid; gap: 4px; padding: 14px 0; border-top: 1px solid var(--line); }
 
+.invite { display: grid; gap: 8px; padding: 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.invite > * { margin: 0; }
+.members li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+.members li > div { min-width: 0; overflow-wrap: anywhere; }
+.members p { margin: 0; font-size: 0.95rem; }
+.members select { flex: none; width: auto; }
+
 /* Forms */
 dialog { width: min(520px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; padding: 22px; border: 0; border-radius: 12px; background: var(--surface); color: var(--ink); }
 dialog::backdrop { background: #04142b99; }

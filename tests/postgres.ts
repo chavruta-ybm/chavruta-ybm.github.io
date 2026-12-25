@@ -11,7 +11,7 @@ export async function openDatabase(members: string[], admin: string, others: str
   await db.exec(`
     create role anon; create role authenticated;
     create schema auth;
-    create table auth.users (id uuid primary key, email text);
+    create table auth.users (id uuid primary key, email text, raw_user_meta_data jsonb);
     create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('app.uid', true), '')::uuid $$;
     grant usage on schema auth, public to anon, authenticated;
     alter default privileges in schema public grant all on tables to anon, authenticated;
@@ -29,7 +29,7 @@ export async function openDatabase(members: string[], admin: string, others: str
     }
   }
 
-  for (const id of [...members, ...others]) await db.exec(`insert into auth.users values ('${id}', '${id}@x')`)
+  for (const id of [...members, ...others]) await db.exec(`insert into auth.users (id, email) values ('${id}', '${id}@x')`)
   await db.exec(`insert into settings (join_code) values ('right-code')`)
   for (const id of members) await as(id, `select join_yeshiva('right-code')`)
   await db.exec(`update members set role = 'admin' where user_id = '${admin}'`)

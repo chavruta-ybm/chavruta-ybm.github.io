@@ -4,11 +4,12 @@ export type Route =
   | { view: 'tree'; id: string | null }
   | { view: 'people' }
   | { view: 'history' }
+  | { view: 'members' }
   | { view: 'path'; a: string | null; b: string | null }
 
 export function parseRoute(hash: string): Route {
   const [view, a, b] = hash.replace(/^#\/?/, '').split('/')
-  if (view === 'people' || view === 'history') return { view }
+  if (view === 'people' || view === 'history' || view === 'members') return { view }
   // "-" stands for a first person not chosen yet.
   if (view === 'path') return { view, a: a && a !== '-' ? a : null, b: b || null }
   return { view: 'tree', id: (view === 'tree' && a) || null }
@@ -18,6 +19,7 @@ export const to = {
   tree: (id?: string | null) => (id ? `#/tree/${id}` : '#/tree'),
   people: () => '#/people',
   history: () => '#/history',
+  members: () => '#/members',
   path: (a?: string | null, b?: string | null) => `#/path/${a ?? '-'}${b ? `/${b}` : ''}`,
 }
 

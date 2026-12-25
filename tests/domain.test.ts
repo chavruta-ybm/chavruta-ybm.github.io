@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { fromBackup, toBackup } from '../src/data/backup'
 import { sampleData } from '../src/data/sample'
 import { buildGraph, chavrutaProblem, neighborsOf, shortestPath, treeFrom } from '../src/domain/graph'
-import { currentHebrewYear, formatYears, gematria, hebrewYear } from '../src/domain/hebrew'
+import { currentHebrewYear, formatYears, gematria, hebrewYear, parseNumeral } from '../src/domain/hebrew'
 import { layoutTree, NODE_H, NODE_W, packedLayout, radialLayout } from '../src/domain/layout'
 import { matchesName, sameName } from '../src/domain/search'
 import type { Chavruta, Person, Snapshot } from '../src/domain/types'
@@ -17,6 +17,11 @@ const pair = (a: string, b: string, from: number | null = 5784, to = from): Chav
 const web = (ids: string, ...chavrutot: Chavruta[]): Snapshot => ({ people: [...ids].map((i) => person(i)), chavrutot })
 
 describe('Hebrew years', () => {
+  test('numbers typed as letters or digits', () => {
+    for (let n = 1; n <= 999; n++) expect([parseNumeral(gematria(n)), parseNumeral(String(n))]).toEqual([n, n])
+    expect(['לה', 'ל"ה', "ה'", ' ל״ה ', 'ל’', 'יה', 'יו', 'טו', 'ם', '035'].map(parseNumeral)).toEqual([35, 35, 5, 35, 30, 15, 16, 15, 40, 35])
+    expect(['', ' ', '0', '1000', '3.5', '-3', 'הל', 'יונתן', 'abc', 'ל5', 'תתתת'].map(parseNumeral)).toEqual(Array(11).fill(null))
+  })
   test('gematria', () => {
     expect([5, 15, 16, 30, 35, 115, 784, 787].map(gematria)).toEqual(['ה׳', 'ט״ו', 'ט״ז', 'ל׳', 'ל״ה', 'קט״ו', 'תשפ״ד', 'תשפ״ז'])
     expect(hebrewYear(5784)).toBe('תשפ״ד')

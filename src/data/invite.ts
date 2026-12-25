@@ -11,6 +11,8 @@ export function codeFrom(text: string): string {
   try { return decodeURIComponent(inLink) } catch { return inLink }
 }
 
+export const inviteLink = (code: string) => `${window.location.origin}${window.location.pathname}#/join/${encodeURIComponent(code)}`
+
 /** If the address is an invite link, keeps its code and takes it out of the address bar. */
 export function takeInvite(): boolean {
   if (!window.location.hash.startsWith('#/join/')) return false
@@ -29,7 +31,7 @@ export async function enter(store: Store): Promise<Session> {
   if (session.status === 'signedOut') return session // keep the invite until they are back from Google
   let code: string | null = null
   try { code = localStorage.getItem(KEY) } catch { /* storage blocked */ }
-  if (session.status === 'ready') {
+  if (session.status === 'ready' || session.status === 'blocked') {
     if (code) localStorage.removeItem(KEY)
     return session
   }

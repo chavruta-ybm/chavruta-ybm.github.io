@@ -12,6 +12,25 @@ export function gematria(n: number): string {
   return letters.length === 1 ? `${letters}׳` : `${letters.slice(0, -1)}״${letters.slice(-1)}`
 }
 
+const LETTERS = 'אבגדהוזחטיכלמנסעפצקרשת'
+const FINALS: Record<string, string> = { ך: 'כ', ם: 'מ', ן: 'נ', ף: 'פ', ץ: 'צ' }
+const bare = (text: string) => text.replace(/["'`׳״’‘“”\s]/g, '').replace(/[ךםןףץ]/g, (c) => FINALS[c]!)
+
+/** Reads 1..999 typed as digits or as letters, with or without gershayim: 35, לה, ל״ה. Null if it is neither. */
+export function parseNumeral(text: string): number | null {
+  const typed = bare(text)
+  if (/^\d+$/.test(typed)) return Number(typed) >= 1 && Number(typed) <= 999 ? Number(typed) : null
+  if (typed === 'יה' || typed === 'יו') return typed === 'יה' ? 15 : 16
+  let sum = 0
+  for (const c of typed) {
+    const i = LETTERS.indexOf(c)
+    if (i < 0) return null
+    sum += i < 9 ? i + 1 : i < 18 ? (i - 8) * 10 : (i - 17) * 100
+  }
+  // Only the usual spelling counts, so that a name typed here by mistake is not taken for a number.
+  return sum <= 999 && bare(gematria(sum)) === typed ? sum : null
+}
+
 /** 5784 → תשפ״ד. The thousands are dropped, as in everyday use. */
 export function hebrewYear(year: number): string {
   return year % 1000 === 0 ? String(year) : gematria(year % 1000)

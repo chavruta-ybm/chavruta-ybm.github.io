@@ -4,6 +4,8 @@ export type Session =
   | { status: 'signedOut' }
   /** Signed in, but has not used an invite yet. */
   | { status: 'needsCode'; email: string; /** What became of an invite link that was just tried. */ invite?: 'refused' | 'failed' }
+  /** An admin took their access away. */
+  | { status: 'blocked'; email: string }
   | { status: 'ready'; userId: string | null; email: string | null; isAdmin: boolean }
 
 /** Thrown by `save` when someone else changed or deleted the row after it was loaded. */
@@ -19,6 +21,17 @@ export interface Change {
   after: Person | Chavruta | null
 }
 
+export const ROLES = ['member', 'admin', 'blocked'] as const
+
+export interface Member {
+  id: string
+  /** As in their Google account. */
+  name: string | null
+  email: string | null
+  role: (typeof ROLES)[number]
+  joinedAt: string
+}
+
 /** What only an admin may do. The database checks this too. */
 export interface AdminTools {
   /** Newest first. */
@@ -29,6 +42,14 @@ export interface AdminTools {
   undoFrom(changeId: number): Promise<{ undone: number; skipped: number }>
   /** Moves every chavruta of `extra` to `keep` and deletes `extra`. */
   merge(keep: string, extra: string): Promise<void>
+  /** Admins first. */
+  members(): Promise<Member[]>
+  /** Refused for your own role, so that an admin always remains. */
+  setRole(memberId: string, role: Member['role']): Promise<void>
+  /** Null when there is none yet. */
+  inviteCode(): Promise<string | null>
+  /** Makes a new code. The old one stops working. */
+  newInviteCode(): Promise<string>
 }
 
 /**

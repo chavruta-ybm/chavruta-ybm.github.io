@@ -1,7 +1,7 @@
 import { useId, useState, type FormEvent } from 'react'
 import { canDelete, ConflictError } from '../data/store'
 import { chavrutaProblem, orderedPair } from '../domain/graph'
-import { currentHebrewYear, hebrewYear } from '../domain/hebrew'
+import { currentHebrewYear, gematria, hebrewYear, parseNumeral } from '../domain/hebrew'
 import { fullName, sameName } from '../domain/search'
 import { SEDARIM, type Chavruta, type Person, type Seder, type Snapshot } from '../domain/types'
 import { useApp, type AppState, type ChavrutaDraft } from './context'
@@ -23,6 +23,25 @@ async function save(app: AppState, rows: Partial<Snapshot>): Promise<string | nu
 
 const tidy = (p: Person): Person => ({ ...p, firstName: p.firstName.trim(), lastName: p.lastName.trim() })
 
+/** Takes letters or digits, and turns into letters on leaving the field. */
+function MachzorField({ value, onChange }: { value: number | null; onChange(value: number | null): void }) {
+  const [text, setText] = useState(value === null ? '' : gematria(value))
+  return (
+    <label className="field"><span className="label">{t.machzor} <span className="muted">({t.optional})</span></span>
+      <input value={text} maxLength={10} autoComplete="off" placeholder={t.machzorHint}
+        onChange={(e) => {
+          const typed = e.target.value
+          const number = parseNumeral(typed)
+          // The browser shows this and holds the form back until it is fixed.
+          e.target.setCustomValidity(typed.trim() && number === null ? t.badMachzor : '')
+          setText(typed)
+          onChange(number)
+        }}
+        onBlur={() => { if (value !== null) setText(gematria(value)) }} />
+    </label>
+  )
+}
+
 function PersonFields({ person, onChange }: { person: Person; onChange(p: Person): void }) {
   const { data } = useApp()
   const twin = data.people.find((p) => p.id !== person.id && sameName(p, person.firstName, person.lastName))
@@ -37,10 +56,7 @@ function PersonFields({ person, onChange }: { person: Person; onChange(p: Person
         </label>
       </div>
       <div className="pair">
-        <label className="field"><span className="label">{t.machzor}</span>
-          <input type="number" min={1} max={999} inputMode="numeric" placeholder={t.machzorHint} value={person.machzor ?? ''}
-            onChange={(e) => onChange({ ...person, machzor: e.target.value ? Number(e.target.value) : null })} />
-        </label>
+        <MachzorField value={person.machzor} onChange={(machzor) => onChange({ ...person, machzor })} />
         <label className="check"><input type="checkbox" checked={person.isRabbi}
           onChange={(e) => onChange({ ...person, isRabbi: e.target.checked })} /> {t.rabbi}</label>
       </div>
