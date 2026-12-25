@@ -130,10 +130,12 @@ against a stand-in API.
 
 **Live site:** https://chavruta-ybm.github.io/, published by GitHub Actions. The first
 address was https://chavruta-ybm.netlify.app. The Supabase project was created in December 2026.
-Migrations `0001` to `0003` have been run on it; `0004` (lunch break) was handed to the owner to run. Checked on the live project: without signing in, every
+Migrations `0001` to `0003` have been run on it; `0004` (lunch break) was handed to the owner; not confirmed as run (running it again is safe). Checked on the live project: without signing in, every
 table and the admin functions refuse access.
 
-**Not yet tested:** adding, editing and the admin tools on the live site, and real phones.
+**In use** since 25 December 2026: members add chavrutas themselves, and the portal's list of names has been loaded.
+
+**Not yet tested:** the admin tools on the live site, and real phones.
 
 A read-only version of the tree is being added to the yeshiva's student portal. Its state is in
 `private/portal-pr.md`, on the owner's computer only.
