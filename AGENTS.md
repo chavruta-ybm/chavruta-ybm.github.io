@@ -99,8 +99,8 @@ against a stand-in API.
 
 **Live site:** https://chavruta-ybm.netlify.app, uploaded by hand from `dist/`, on a Supabase project
 created in December 2026. Checked there: without signing in, every table refuses access; the sign-in
-screen, Google sign-in and invite links open. `0001_init.sql` has been run on it. Whether
-`0002_admin_tools.sql` has: look for `merge_people` under Database, Functions.
+screen, Google sign-in and invite links open. Migrations `0001` and `0002` have been
+run on it.
 
 **Not yet tested:** adding, editing and the admin tools on the live site, and real phones.
 
