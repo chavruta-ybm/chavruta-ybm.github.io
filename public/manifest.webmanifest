@@ -1,0 +1,11 @@
+{
+  "name": "עץ החברותות",
+  "short_name": "חברותות",
+  "lang": "he",
+  "dir": "rtl",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#eff8fb",
+  "theme_color": "#ffffff",
+  "icons": [{ "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

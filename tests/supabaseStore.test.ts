@@ -1,0 +1,67 @@
+// The adapter against a stand-in for Supabase's REST API. Permissions are tested in database.test.ts.
+import { afterEach, expect, test, vi } from 'vitest'
+import { ConflictError } from '../src/data/store'
+import { SupabaseStore } from '../src/data/supabaseStore'
+
+type Handler = (url: URL, init: RequestInit) => unknown
+function storeWith(handler: Handler) {
+  const calls: { url: URL; method: string; body: string }[] = []
+  vi.stubGlobal('fetch', async (input: RequestInfo | URL, init: RequestInit = {}) => {
+    const url = new URL(input instanceof Request ? input.url : String(input))
+    calls.push({ url, method: init.method ?? 'GET', body: String(init.body ?? '') })
+    return new Response(JSON.stringify(handler(url, init)), { status: 200, headers: { 'content-type': 'application/json' } })
+  })
+  return { store: new SupabaseStore('https://example.test', 'anon'), calls }
+}
+afterEach(() => vi.unstubAllGlobals())
+
+const personRow = (n: number) => ({ id: `p${n}`, first_name: `f${n}`, last_name: '', is_rabbi: n === 0, machzor: 35, created_by: 'u', updated_at: 'v1' })
+
+test('loads past the 1000-row page limit and maps the columns', async () => {
+  const all = Array.from({ length: 1500 }, (_, i) => personRow(i))
+  const pair = { id: 'c', person_a: 'p0', person_b: 'p1', from_year: 5784, to_year: 5785, seder: 'noon', same_shiur: true, topic: 'x', created_by: null, updated_at: 'v2' }
+  const { store } = storeWith((url) => {
+    const start = Number(url.searchParams.get('offset') ?? 0)
+    return url.pathname.endsWith('/people') ? all.slice(start, start + 1000) : [pair]
+  })
+  const data = await store.load()
+  expect(data.people).toHaveLength(1500)
+  expect(data.people[0]).toEqual({ id: 'p0', firstName: 'f0', lastName: '', isRabbi: true, machzor: 35, createdBy: 'u', version: 'v1' })
+  expect(data.chavrutot).toEqual([{ id: 'c', personA: 'p0', personB: 'p1', fromYear: 5784, toYear: 5785, seder: 'noon', sameShiur: true, topic: 'x', createdBy: null, version: 'v2' }])
+})
+
+test('writes people before chavrutas', async () => {
+  const { store, calls } = storeWith(() => [])
+  await store.save({
+    people: [{ id: 'p', firstName: 'f', lastName: 'l', isRabbi: false, machzor: null, createdBy: 'forged' }],
+    chavrutot: [{ id: 'c', personA: 'a', personB: 'p', fromYear: null, toYear: null, seder: null, sameShiur: false, topic: '', createdBy: null }],
+  })
+  expect(calls.map((c) => [c.method, c.url.pathname])).toEqual([['POST', '/rest/v1/people'], ['POST', '/rest/v1/chavrutot']])
+  expect(calls[0]!.body).not.toContain('forged')
+})
+
+test('an edit only lands on the version that was loaded', async () => {
+  const edited = { id: 'p', firstName: 'f', lastName: 'l', isRabbi: false, machzor: null, createdBy: 'u', version: '2026-12-25T08:00:00.123456+00:00' }
+  const { store, calls } = storeWith(() => [{ id: 'p' }])
+  await store.save({ people: [edited] })
+  expect(calls[0]!.method).toBe('PATCH')
+  expect(calls[0]!.url.searchParams.get('updated_at')).toBe(`eq.${edited.version}`)
+  await expect(storeWith(() => []).store.save({ people: [edited] })).rejects.toThrow(ConflictError)
+})
+
+test('history names who did what', async () => {
+  const { store } = storeWith((url) => url.pathname.endsWith('/members')
+    ? [{ user_id: 'u', email: 'a@example.com' }]
+    : [{ id: 7, table_name: 'people', action: 'DELETE', old_row: personRow(1), new_row: null, changed_by: 'u', changed_at: 'now' }])
+  const [change] = await store.admin.history(10)
+  expect(change).toMatchObject({ id: 7, at: 'now', by: 'a@example.com', action: 'deleted', before: { firstName: 'f1' }, after: null })
+})
+
+test('a delete the database ignored is reported as a failure', async () => {
+  await expect(storeWith(() => []).store.deletePerson('p')).rejects.toThrow(/not allowed/)
+  await expect(storeWith(() => [{ id: 'p' }]).store.deletePerson('p')).resolves.toBeUndefined()
+})
+
+test('nobody is signed in at first', async () => {
+  expect(await storeWith(() => []).store.session()).toEqual({ status: 'signedOut' })
+})

@@ -1,0 +1,111 @@
+# Chavruta Tree: handoff for whoever works on this next
+
+Written for any developer or AI model, from any provider. Nothing here depends on a particular
+assistant. Start here, then read the file you are about to change.
+
+## What it is
+
+A web app for one yeshiva that records who learned with whom, and in which Hebrew years. You can
+walk the tree from person to person, filter it by year, and ask how any two people are connected.
+The interface is Hebrew only, right to left. That was the owner's decision; do not add a
+language switch. It takes its purpose from
+https://github.com/yonischwartz/FamilyTree-code (an Android family tree) but shares no code with it.
+What was kept, changed and dropped, and why: [docs/DESIGN.md](docs/DESIGN.md).
+
+## Run it
+
+    npm install
+    npm run dev        # http://localhost:5173
+    npm test           # domain logic, database rules, shared-mode adapter
+    npm run build      # type check + static site in dist/, for the shared site
+
+To show it to someone, `VITE_DEMO=1 npm run build` makes a version that opens on invented people and
+saves nothing. A build without the database's address stops with an error, because publishing it would
+give every visitor a separate, empty tree. `VITE_DEVICE=1` builds that on purpose.
+
+With no configuration it runs in **device mode**: data stays in the browser. With the two variables
+in `.env.example` set, it runs in **shared mode** on Supabase: [docs/SETUP-SHARED.md](docs/SETUP-SHARED.md).
+
+## Map
+
+| Path | What it holds |
+|---|---|
+| `src/domain/` | Plain TypeScript, no browser or React. `types.ts` data model, `graph.ts` tree, shortest path and validation, `layout.ts` radial layout, `hebrew.ts` years and gematria, `search.ts` names |
+| `src/data/store.ts` | The interface between the app and its storage. `deviceStore.ts` and `supabaseStore.ts` implement it; `index.ts` picks one |
+| `src/ui/` | React. `App.tsx` loading and shell, `TreeView.tsx`, `PersonPanel.tsx`, `PeopleView.tsx`, `PathView.tsx`, `HistoryView.tsx` (admins), `forms.tsx`, `text.ts` every visible string |
+| `supabase/migrations/` | The whole backend: tables, constraints, permissions, history |
+| `tests/` | `postgres.ts` runs the real migrations in an in-process Postgres, for `database.test.ts` and `admin.test.ts` |
+
+## Rules that are easy to break
+
+1. **A chavruta is one row, stored once**, with `personA < personB`. Use `orderedPair`. Never store
+   it on both people. The original did, and needed conflict handling because of it.
+2. **It is a web, not a tree.** `treeFrom` places everyone once at their shortest distance and returns
+   the other links as `crossLinks`. Do not drop them.
+3. **The data is never complete.** Say "no chain yet", not "not connected". Never infer a chavruta.
+4. **Years are Hebrew years as numbers** (5784). Either both are set or both are null (unknown).
+5. **חברותא בוגרת / צעירה is never stored.** `ageText` works it out: the lower machzor is the older.
+   Nothing is shown for the same machzor, a missing one, or a pair marked `sameShiur`. The form keeps
+   that mark equal on all of a pair's rows. Two sedarim in the same years are two rows.
+6. **Permissions live in the database.** `canDelete` only decides whether to show a button. Change a
+   rule in SQL first, with a test in `database.test.ts`.
+7. **Validation exists twice**, in `chavrutaProblem` and as SQL constraints. Change both.
+8. **Every visible string goes in `text.ts`, in Hebrew.** Code, comments and these docs are in English.
+9. In CSS use logical properties (`inset-inline-start`), except inside `.tree-viewport`, which is
+   forced left-to-right because pan and zoom work in physical coordinates.
+10. **Saving an existing row carries its `version`** (`updated_at` as loaded). The update only lands if
+    nobody changed the row since; otherwise `ConflictError`. Rows without one, new or from a backup,
+    replace whatever is there.
+11. **Migrations are never edited once run.** Add a new numbered file. Tests run all of them in order.
+
+## Admin tools
+
+`Store.admin` exists only in shared mode, and `App` hands it out only to admins. The SQL functions in
+`0002_admin_tools.sql` check again. Undo refuses to touch a row that was changed later, so it never
+wipes out someone else's correction. Merging is for one person entered twice, and can itself be undone
+from the history. Loading a backup is limited to admins in the menu only: any member could already
+make the same edits by hand.
+
+## Joining
+
+`src/data/invite.ts`: an invite link is `<site>/#/join/<code>`. The code is kept in the browser through
+Google sign-in and used once. The owner did not want students typing a code. The database still checks
+the code, so the protection is the link itself: whoever has it can join.
+
+## Privacy page
+
+`public/privacy.html` is linked from the sign-in screen and given to Google. Keep it true: change it when
+the app stores something new, shows it to others, or moves to another provider.
+
+## Branding
+
+The app carries the identity of Yeshivat Birkat Moshe, Ma'ale Adumim. The symbol
+(`src/assets/ybm-symbol.png`, also in `public/icon.svg` and `public/apple-touch-icon.png`) was
+downloaded from https://ybm.org.il in December 2026. It belongs to the yeshiva and is used with
+permission. To rebrand, replace those three files, the colours at the top of `src/ui/styles.css`, the theme colours in `index.html` and `public/manifest.webmanifest`, and
+`yeshiva` and `town` in `text.ts`. `src/ui/Brand.tsx` draws the logo.
+
+## Moving to another provider
+
+- **Backend:** write one class implementing `Store`, choose it in `src/data/index.ts`. The SQL is
+  Postgres; only `auth.uid()`, `auth.users` and the `anon`/`authenticated` roles are Supabase's.
+- **Hosting:** `dist/` is static files and works on any host, in any folder.
+- **Data:** menu → "Save a backup file" gives plain JSON that either mode can load.
+
+## Status
+
+Working and tested: everything in device mode, the database rules, and the shared-mode adapter
+against a stand-in API.
+
+**Live site:** https://chavruta-ybm.netlify.app, uploaded by hand from `dist/`, on a Supabase project
+created in December 2026. Checked there: without signing in, every table refuses access; the sign-in
+screen, Google sign-in and invite links open. `0001_init.sql` has been run on it. Whether
+`0002_admin_tools.sql` has: look for `merge_people` under Database, Functions.
+
+**Not yet tested:** adding, editing and the admin tools on the live site, and real phones.
+
+Known limits:
+- A group of three is recorded as three pairs.
+- Changes by others appear when you return to the app, not live.
+- Making someone an admin, or removing a member, is done in the Supabase dashboard.
+- No offline support in shared mode.

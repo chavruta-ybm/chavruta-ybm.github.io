@@ -1,0 +1,249 @@
+import { useId, useState, type FormEvent } from 'react'
+import { canDelete, ConflictError } from '../data/store'
+import { chavrutaProblem, orderedPair } from '../domain/graph'
+import { currentHebrewYear, hebrewYear } from '../domain/hebrew'
+import { fullName, sameName } from '../domain/search'
+import { SEDARIM, type Chavruta, type Person, type Seder, type Snapshot } from '../domain/types'
+import { useApp, type AppState, type ChavrutaDraft } from './context'
+import { Dialog } from './Dialog'
+import { ageText } from './period'
+import { PersonPicker } from './PersonPicker'
+import { go, to } from './router'
+import { t } from './text'
+
+/** Saves, and returns what to tell the user if it did not work. */
+async function save(app: AppState, rows: Partial<Snapshot>): Promise<string | null> {
+  let problem = t.saveFailed
+  const ok = await app.change(() => app.store.save(rows).catch((e: unknown) => {
+    if (e instanceof ConflictError) problem = t.conflict
+    throw e
+  }))
+  return ok ? null : problem
+}
+
+const tidy = (p: Person): Person => ({ ...p, firstName: p.firstName.trim(), lastName: p.lastName.trim() })
+
+function PersonFields({ person, onChange }: { person: Person; onChange(p: Person): void }) {
+  const { data } = useApp()
+  const twin = data.people.find((p) => p.id !== person.id && sameName(p, person.firstName, person.lastName))
+  return (
+    <>
+      <div className="pair">
+        <label className="field"><span className="label">{t.firstName}</span>
+          <input value={person.firstName} maxLength={60} onChange={(e) => onChange({ ...person, firstName: e.target.value })} />
+        </label>
+        <label className="field"><span className="label">{t.lastName}</span>
+          <input value={person.lastName} maxLength={60} onChange={(e) => onChange({ ...person, lastName: e.target.value })} />
+        </label>
+      </div>
+      <div className="pair">
+        <label className="field"><span className="label">{t.machzor}</span>
+          <input type="number" min={1} max={999} inputMode="numeric" placeholder={t.machzorHint} value={person.machzor ?? ''}
+            onChange={(e) => onChange({ ...person, machzor: e.target.value ? Number(e.target.value) : null })} />
+        </label>
+        <label className="check"><input type="checkbox" checked={person.isRabbi}
+          onChange={(e) => onChange({ ...person, isRabbi: e.target.checked })} /> {t.rabbi}</label>
+      </div>
+      {twin && <p className="hint">{t.sameName([fullName(twin), twin.machzor && t.machzorN(twin.machzor)].filter(Boolean).join(', '))}</p>}
+    </>
+  )
+}
+
+/** One side of a chavruta: someone from the tree, or a new person typed in place. */
+type Side = { id: string | null; fresh: Person | null }
+
+function SideField({ label, side, onChange }: { label: string; side: Side; onChange(s: Side): void }) {
+  if (!side.fresh)
+    return (
+      <PersonPicker label={label} value={side.id} onChange={(id) => onChange({ id, fresh: null })}
+        onCreate={(typed) => {
+          const [firstName = '', ...rest] = typed.split(/\s+/)
+          const fresh = { id: crypto.randomUUID(), firstName, lastName: rest.join(' '), isRabbi: false, machzor: null, createdBy: null }
+          onChange({ id: null, fresh })
+        }} />
+    )
+  return (
+    <fieldset>
+      <legend>{label}: {t.newPerson}</legend>
+      <PersonFields person={side.fresh} onChange={(fresh) => onChange({ id: null, fresh })} />
+      <button type="button" className="quiet" onClick={() => onChange({ id: null, fresh: null })}>{t.change}</button>
+    </fieldset>
+  )
+}
+
+/** A few options side by side, one chosen. */
+function Choice<T extends string | null>({ label, value, options, onChange }: {
+  label: string; value: T; options: (readonly [T, string])[]; onChange(value: T): void
+}) {
+  const name = useId()
+  return (
+    <div className="field" role="radiogroup" aria-label={label}>
+      <span className="label">{label}</span>
+      <div className="choice">
+        {options.map(([option, text]) => (
+          <label key={text}>
+            <input type="radio" name={name} checked={value === option} onChange={() => onChange(option)} />
+            <span>{text}</span>
+          </label>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+export function ChavrutaForm({ draft, onClose }: { draft: ChavrutaDraft; onClose(): void }) {
+  const app = useApp()
+  const { data, graph, session } = app
+  const thisYear = currentHebrewYear()
+  const existing = 'existing' in draft ? draft.existing : null
+
+  const [a, setA] = useState<Side>({ id: existing ? existing.personA : 'withPerson' in draft ? draft.withPerson : null, fresh: null })
+  const [b, setB] = useState<Side>({ id: existing?.personB ?? null, fresh: null })
+  const [from, setFrom] = useState(existing?.fromYear ?? thisYear)
+  const [until, setUntil] = useState(existing?.toYear ?? thisYear)
+  const [unknown, setUnknown] = useState(existing !== null && existing.fromYear === null)
+  const [seder, setSeder] = useState<Seder | null>(existing?.seder ?? null)
+  const [sameShiur, setSameShiur] = useState<boolean | null>(null) // null: not touched, keep what the pair has
+  const [topic, setTopic] = useState(existing?.topic ?? '')
+  const [problem, setProblem] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  const years = Array.from({ length: 80 }, (_, i) => thisYear + 1 - i)
+
+  const personOf = (side: Side) => side.fresh ?? (side.id ? graph.people.get(side.id) : undefined)
+  const [first, second] = [personOf(a), personOf(b)]
+  const pairRows = (first && second && graph.adjacency.get(first.id)?.get(second.id)) || []
+  const equals = sameShiur ?? pairRows.some((c) => c.sameShiur)
+  const agesDiffer = first && second && ageText(first, second, []) !== ''
+
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    const fresh = [a.fresh, b.fresh].filter((p) => p !== null).map(tidy)
+    const idA = a.fresh?.id ?? a.id
+    const idB = b.fresh?.id ?? b.id
+    if (!idA || !idB) return setProblem(t.needBoth)
+    if (fresh.some((p) => !p.firstName)) return setProblem(t.needFirstName)
+    const [personA, personB] = orderedPair(idA, idB)
+    const row: Chavruta = {
+      id: existing?.id ?? crypto.randomUUID(),
+      personA, personB,
+      fromYear: unknown ? null : from,
+      toYear: unknown ? null : until,
+      seder,
+      sameShiur: equals,
+      topic: topic.trim(),
+      createdBy: existing?.createdBy ?? null,
+      version: existing?.version,
+    }
+    const wrong = chavrutaProblem(row, data.chavrutot, thisYear)
+    if (wrong) return setProblem(t.problems[wrong])
+    setBusy(true)
+    // The mark is about the two people, so their other periods follow it.
+    const others = pairRows.filter((c) => c.id !== row.id && c.sameShiur !== equals).map((c) => ({ ...c, sameShiur: equals }))
+    const failure = await save(app, { people: fresh, chavrutot: [row, ...others] })
+    setBusy(false)
+    if (failure) return setProblem(failure)
+    onClose()
+    if (!existing) go(to.tree(idA))
+  }
+
+  const yearSelect = (label: string, value: number, set: (y: number) => void) => (
+    <label className="field"><span className="label">{label}</span>
+      <select value={value} disabled={unknown} onChange={(e) => set(Number(e.target.value))}>
+        {years.map((y) => <option key={y} value={y}>{hebrewYear(y)}</option>)}
+      </select>
+    </label>
+  )
+
+  return (
+    <Dialog title={existing ? t.editChavruta : t.add} onClose={onClose}>
+      <form onSubmit={submit}>
+        <SideField label={t.who} side={a} onChange={setA} />
+        <SideField label={t.withWhom} side={b} onChange={setB} />
+        <div className="pair">
+          {yearSelect(t.from, from, (y) => { setFrom(y); if (y > until) setUntil(y) })}
+          {yearSelect(t.to, until, (y) => { setUntil(y); if (y < from) setFrom(y) })}
+        </div>
+        <label className="check"><input type="checkbox" checked={unknown} onChange={(e) => setUnknown(e.target.checked)} /> {t.dontRemember}</label>
+        <Choice<Seder | null> label={t.seder} value={seder} onChange={setSeder}
+          options={[...SEDARIM.map((s) => [s, t.sederNames[s]] as const), [null, t.noSeder]]} />
+        {agesDiffer && (
+          <label className="check"><input type="checkbox" checked={equals} onChange={(e) => setSameShiur(e.target.checked)} /> {t.sameShiur}</label>
+        )}
+        <label className="field"><span className="label">{t.topic} <span className="muted">({t.optional})</span></span>
+          <input value={topic} maxLength={120} onChange={(e) => setTopic(e.target.value)} />
+        </label>
+        {problem && <p className="error" role="alert">{problem}</p>}
+        <div className="dialog-actions">
+          <button className="primary" disabled={busy}>{busy ? t.saving : t.save}</button>
+          <button type="button" onClick={onClose}>{t.cancel}</button>
+          {existing && canDelete(session, existing) && (
+            <button type="button" className="quiet danger" onClick={async () => {
+              if (!(await app.confirm(t.confirmDeleteChavruta))) return
+              if (await app.change(() => app.store.deleteChavruta(existing.id), t.deleteFailed)) onClose()
+            }}>{t.delete}</button>
+          )}
+        </div>
+      </form>
+    </Dialog>
+  )
+}
+
+export function PersonForm({ person, onClose }: { person: Person; onClose(): void }) {
+  const app = useApp()
+  const [value, setValue] = useState(person)
+  const [problem, setProblem] = useState('')
+  const [busy, setBusy] = useState(false)
+  return (
+    <Dialog title={t.editPerson} onClose={onClose}>
+      <form onSubmit={async (e) => {
+        e.preventDefault()
+        if (!value.firstName.trim()) return setProblem(t.needFirstName)
+        setBusy(true)
+        const failure = await save(app, { people: [tidy(value)] })
+        setBusy(false)
+        if (failure) setProblem(failure)
+        else onClose()
+      }}>
+        <PersonFields person={value} onChange={setValue} />
+        {problem && <p className="error" role="alert">{problem}</p>}
+        <div className="dialog-actions">
+          <button className="primary" disabled={busy}>{busy ? t.saving : t.save}</button>
+          <button type="button" onClick={onClose}>{t.cancel}</button>
+        </div>
+      </form>
+    </Dialog>
+  )
+}
+
+/** For someone who was entered twice. `person` stays, the one picked here goes. */
+export function MergeForm({ person, onClose }: { person: Person; onClose(): void }) {
+  const app = useApp()
+  const [extraId, setExtraId] = useState<string | null>(null)
+  const [problem, setProblem] = useState('')
+  const [busy, setBusy] = useState(false)
+  const extra = extraId ? app.graph.people.get(extraId) : undefined
+  return (
+    <Dialog title={t.mergeTitle(fullName(person))} onClose={onClose}>
+      <form onSubmit={async (e) => {
+        e.preventDefault()
+        if (!extra) return setProblem(t.mergeChoose)
+        if (extra.id === person.id) return setProblem(t.problems.samePerson)
+        if (app.graph.adjacency.get(person.id)?.has(extra.id)) return setProblem(t.mergeTogether)
+        setBusy(true)
+        const ok = await app.change(() => app.admin!.merge(person.id, extra.id))
+        setBusy(false)
+        if (ok) onClose()
+        else setProblem(t.mergeFailed)
+      }}>
+        <PersonPicker label={t.mergeWho} value={extraId} onChange={(id) => { setExtraId(id); setProblem('') }} />
+        <p className="hint">{t.mergeExplain(fullName(person), extra ? fullName(extra) : null)}</p>
+        {problem && <p className="error" role="alert">{problem}</p>}
+        <div className="dialog-actions">
+          <button className="primary" disabled={busy}>{busy ? t.saving : t.merge}</button>
+          <button type="button" onClick={onClose}>{t.cancel}</button>
+        </div>
+      </form>
+    </Dialog>
+  )
+}

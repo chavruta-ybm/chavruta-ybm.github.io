@@ -1,0 +1,191 @@
+import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import type { Chavruta, Person, Seder, Snapshot } from '../domain/types'
+import { ConflictError, type AdminTools, type Change, type Session, type Store } from './store'
+
+interface PersonRow {
+  id: string
+  first_name: string
+  last_name: string
+  is_rabbi: boolean
+  machzor: number | null
+  created_by: string | null
+  updated_at: string
+}
+interface ChavrutaRow {
+  id: string
+  person_a: string
+  person_b: string
+  from_year: number | null
+  to_year: number | null
+  seder: Seder | null
+  same_shiur: boolean
+  topic: string
+  created_by: string | null
+  updated_at: string
+}
+interface HistoryRow {
+  id: number
+  table_name: 'people' | 'chavrutot'
+  action: 'INSERT' | 'UPDATE' | 'DELETE'
+  old_row: PersonRow | ChavrutaRow | null
+  new_row: PersonRow | ChavrutaRow | null
+  changed_by: string | null
+  changed_at: string
+}
+
+const toPerson = (r: PersonRow): Person => ({
+  id: r.id,
+  firstName: r.first_name,
+  lastName: r.last_name,
+  isRabbi: r.is_rabbi,
+  machzor: r.machzor,
+  createdBy: r.created_by,
+  version: r.updated_at,
+})
+const toChavruta = (r: ChavrutaRow): Chavruta => ({
+  id: r.id,
+  personA: r.person_a,
+  personB: r.person_b,
+  fromYear: r.from_year,
+  toYear: r.to_year,
+  seder: r.seder,
+  sameShiur: r.same_shiur,
+  topic: r.topic,
+  createdBy: r.created_by,
+  version: r.updated_at,
+})
+const fromPerson = (p: Person) => ({
+  id: p.id,
+  first_name: p.firstName,
+  last_name: p.lastName,
+  is_rabbi: p.isRabbi,
+  machzor: p.machzor,
+})
+const fromChavruta = (c: Chavruta) => ({
+  id: c.id,
+  person_a: c.personA,
+  person_b: c.personB,
+  from_year: c.fromYear,
+  to_year: c.toYear,
+  seder: c.seder,
+  same_shiur: c.sameShiur,
+  topic: c.topic,
+})
+const ACTIONS = { INSERT: 'added', UPDATE: 'changed', DELETE: 'deleted' } as const
+
+const PAGE = 1000 // Supabase returns at most this many rows per request
+
+export class SupabaseStore implements Store {
+  readonly kind = 'shared'
+  private db: SupabaseClient
+
+  constructor(url: string, anonKey: string) {
+    // PKCE returns a ?code= parameter. The default flow uses the #hash, which the router owns.
+    this.db = createClient(url, anonKey, { auth: { flowType: 'pkce' } })
+  }
+
+  async session(): Promise<Session> {
+    const { data } = await this.db.auth.getSession()
+    const user = data.session?.user
+    if (!user) return { status: 'signedOut' }
+    const { data: member, error } = await this.db.from('members').select('role').eq('user_id', user.id).maybeSingle()
+    if (error) throw error
+    if (!member) return { status: 'needsCode', email: user.email ?? '' }
+    return { status: 'ready', userId: user.id, email: user.email ?? null, isAdmin: member.role === 'admin' }
+  }
+
+  async signIn() {
+    const redirectTo = window.location.origin + window.location.pathname
+    const { error } = await this.db.auth.signInWithOAuth({ provider: 'google', options: { redirectTo } })
+    if (error) throw error
+  }
+
+  async signOut() {
+    const { error } = await this.db.auth.signOut()
+    if (error) throw error
+  }
+
+  async join(code: string): Promise<boolean> {
+    const { data, error } = await this.db.rpc('join_yeshiva', { code })
+    if (error) throw error
+    return data === true
+  }
+
+  async load(): Promise<Snapshot> {
+    const [people, chavrutot] = await Promise.all([
+      this.all<PersonRow>('people'),
+      this.all<ChavrutaRow>('chavrutot'),
+    ])
+    return { people: people.map(toPerson), chavrutot: chavrutot.map(toChavruta) }
+  }
+
+  async save({ people = [], chavrutot = [] }: Partial<Snapshot>) {
+    await this.write('people', people, fromPerson)
+    await this.write('chavrutot', chavrutot, fromChavruta)
+  }
+
+  private async write<T extends { id: string; version?: string }>(table: string, rows: T[], toRow: (row: T) => { id: string }) {
+    // Ids are made on the client, so repeating a save that half-failed is harmless.
+    const added = rows.filter((r) => !r.version).map(toRow)
+    if (added.length) {
+      const { error } = await this.db.from(table).upsert(added)
+      if (error) throw error
+    }
+    for (const row of rows) {
+      if (!row.version) continue
+      const { data, error } = await this.db.from(table).update(toRow(row)).eq('id', row.id).eq('updated_at', row.version).select('id')
+      if (error) throw error
+      if (!data.length) throw new ConflictError('changed or deleted by someone else')
+    }
+  }
+
+  readonly admin: AdminTools = {
+    history: async (limit) => {
+      const [changes, members] = await Promise.all([
+        this.db.from('history').select('*').order('id', { ascending: false }).limit(limit),
+        this.all<{ user_id: string; email: string | null }>('members', 'user_id'),
+      ])
+      if (changes.error) throw changes.error
+      const emails = new Map(members.map((m) => [m.user_id, m.email]))
+      return (changes.data as HistoryRow[]).map((h): Change => {
+        const read = (row: HistoryRow['old_row']) =>
+          row && (h.table_name === 'people' ? toPerson(row as PersonRow) : toChavruta(row as ChavrutaRow))
+        const by = (h.changed_by && emails.get(h.changed_by)) || null
+        return { id: h.id, at: h.changed_at, by, action: ACTIONS[h.action], before: read(h.old_row), after: read(h.new_row) }
+      })
+    },
+    undo: async (changeId) => void (await this.call('undo_change', { change_id: changeId })),
+    undoFrom: async (changeId) => (await this.call('undo_from', { change_id: changeId })) as { undone: number; skipped: number },
+    merge: async (keep, extra) => void (await this.call('merge_people', { keep, extra })),
+  }
+
+  private async call(name: string, args: Record<string, unknown>): Promise<unknown> {
+    const { data, error } = await this.db.rpc(name, args)
+    if (error) throw error
+    return data
+  }
+
+  deleteChavruta(id: string) {
+    return this.remove('chavrutot', id)
+  }
+  deletePerson(id: string) {
+    return this.remove('people', id)
+  }
+
+  private async remove(table: string, id: string) {
+    // Row-level security hides a forbidden row instead of failing, so ask what was deleted.
+    const { data, error } = await this.db.from(table).delete().eq('id', id).select('id')
+    if (error) throw error
+    if (!data.length) throw new Error('not allowed, or already deleted')
+  }
+
+  private async all<T>(table: string, key = 'id'): Promise<T[]> {
+    const rows: T[] = []
+    for (;;) {
+      const { data, error } = await this.db.from(table).select('*').order(key).range(rows.length, rows.length + PAGE - 1)
+      if (error) throw error
+      rows.push(...(data as T[]))
+      if (data.length < PAGE) return rows
+    }
+  }
+}

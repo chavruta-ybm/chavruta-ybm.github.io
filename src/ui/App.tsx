@@ -1,0 +1,234 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { fromBackup, toBackup } from '../data/backup'
+import { enter, takeInvite } from '../data/invite'
+import { sampleData } from '../data/sample'
+import { ConflictError, type Session, type Store } from '../data/store'
+import { buildGraph, mostConnected } from '../domain/graph'
+import type { Person, Snapshot } from '../domain/types'
+import { Brand } from './Brand'
+import { AppContext, type AppState, type ChavrutaDraft } from './context'
+import { Dialog } from './Dialog'
+import { ChavrutaForm, MergeForm, PersonForm } from './forms'
+import { Gate } from './Gate'
+import { HistoryView } from './HistoryView'
+import { PathView } from './PathView'
+import { PeopleView } from './PeopleView'
+import { PersonPanel } from './PersonPanel'
+import { go, to, useRoute } from './router'
+import { TreeView } from './TreeView'
+import { t } from './text'
+
+/** A small per-device preference. */
+function usePreference(key: string) {
+  const name = `chavruta-tree/${key}`
+  const [value, setValue] = useState(() => {
+    try { return localStorage.getItem(name) } catch { return null }
+  })
+  const set = useCallback((v: string | null) => {
+    setValue(v)
+    try {
+      if (v === null) localStorage.removeItem(name)
+      else localStorage.setItem(name, v)
+    } catch { /* storage may be blocked when embedded; the choice then lasts until reload */ }
+  }, [name])
+  return [value, set] as const
+}
+
+export function App({ store }: { store: Store }) {
+  const [me, setMe] = usePreference('me')
+  const route = useRoute()
+
+  const [session, setSession] = useState<Session | null>(null)
+  const [data, setData] = useState<Snapshot | null>(null)
+  const [failed, setFailed] = useState(false)
+  const [notice, setNotice] = useState('')
+  const [question, setQuestion] = useState<{ text: string; yes: string; answer(yes: boolean): void } | null>(null)
+  const [draft, setDraft] = useState<ChavrutaDraft | null>(null)
+  const [editing, setEditing] = useState<Person | null>(null)
+  const [merging, setMerging] = useState<Person | null>(null)
+
+  const refresh = useCallback(async () => {
+    try {
+      const s = await enter(store)
+      if (s.status === 'ready') setData(await store.load())
+      setSession(s)
+      setFailed(false)
+    } catch (e) {
+      console.error(e)
+      setFailed(true)
+    }
+  }, [store])
+
+  // Load once, and again whenever the app comes back to the front, to pick up others' changes.
+  useEffect(() => {
+    void refresh()
+    const onVisible = () => document.visibilityState === 'visible' && void refresh()
+    const onHash = () => takeInvite() && void refresh() // an invite link opened in a tab that is already here
+    document.addEventListener('visibilitychange', onVisible)
+    window.addEventListener('hashchange', onHash)
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible)
+      window.removeEventListener('hashchange', onHash)
+    }
+  }, [refresh])
+
+  const change = useCallback(async (action: () => Promise<void>, failure?: string) => {
+    try {
+      await action()
+    } catch (e) {
+      console.error(e)
+      if (failure) setNotice(failure)
+      if (e instanceof ConflictError) await refresh() // so that opening it again shows the new version
+      return false
+    }
+    await refresh()
+    return true
+  }, [refresh])
+
+  const graph = useMemo(() => data && buildGraph(data), [data])
+
+  if (session && session.status !== 'ready') return <Gate store={store} session={session} onDone={refresh} />
+  if (!session || !data || !graph)
+    return (
+      <main className="welcome">
+        {failed ? <><p>{t.loadFailed}</p><button onClick={refresh}>{t.retry}</button></> : <p className="muted">{t.loading}</p>}
+      </main>
+    )
+
+  const has = (id: string | null) => (id && graph.people.has(id) ? id : null)
+  const rootId = (route.view === 'tree' && has(route.id)) || has(me) || mostConnected(graph)
+  const admin = (session.isAdmin && store.admin) || null
+  const app: AppState = {
+    admin,
+    store, session, data, graph, me: has(me), setMe, change, notify: setNotice,
+    confirm: (text, yes = t.delete) => new Promise((answer) => setQuestion({ text, yes, answer })),
+    editChavruta: setDraft, editPerson: setEditing, mergeInto: setMerging,
+  }
+  const tab = (view: typeof route.view, href: string, label: string) => (
+    <a href={href} aria-current={route.view === view ? 'page' : undefined}>{label}</a>
+  )
+
+  return (
+    <AppContext value={app}>
+      <header className="top">
+        <Brand />
+        <nav>
+          {tab('tree', to.tree(), has(me) ? t.myTree : t.tree)}
+          {tab('people', to.people(), t.people)}
+          {tab('path', to.path(has(me)), t.connection)}
+        </nav>
+        <button className="primary add" onClick={() => setDraft({ withPerson: has(me) })}>{t.add}</button>
+        <Menu app={app} />
+      </header>
+
+      {store.kind === 'demo' && <p className="notice demo">{t.demo}</p>}
+      {notice && (
+        <p className="notice" role="alert">{notice} <button className="quiet" onClick={() => setNotice('')}>{t.close}</button></p>
+      )}
+
+      {!rootId ? (
+        <main className="welcome">
+          <h2>{t.emptyTitle}</h2>
+          <p>{t.emptyText}</p>
+          <div className="actions">
+            <button className="primary" onClick={() => setDraft({ withPerson: null })}>{t.addFirst}</button>
+            {store.kind === 'device' && <button onClick={() => change(() => store.save(sampleData()), t.saveFailed)}>{t.loadSample}</button>}
+          </div>
+        </main>
+      ) : route.view === 'people' ? (
+        <main><PeopleView /></main>
+      ) : route.view === 'history' && admin ? (
+        <main><HistoryView admin={admin} /></main>
+      ) : route.view === 'path' ? (
+        <main><PathView a={route.a} b={route.b} /></main>
+      ) : (
+        <main className="explore">
+          <TreeView rootId={rootId} />
+          <PersonPanel person={graph.people.get(rootId)!} />
+        </main>
+      )}
+
+      {draft && <ChavrutaForm draft={draft} onClose={() => setDraft(null)} />}
+      {editing && <PersonForm person={editing} onClose={() => setEditing(null)} />}
+      {merging && <MergeForm person={merging} onClose={() => setMerging(null)} />}
+      {question && <Question {...question} onDone={() => setQuestion(null)} />}
+    </AppContext>
+  )
+}
+
+function Question({ text, yes, answer, onDone }: { text: string; yes: string; answer(yes: boolean): void; onDone(): void }) {
+  const reply = (yes: boolean) => () => { onDone(); answer(yes) }
+  return (
+    <Dialog title={text} onClose={reply(false)}>
+      <div className="dialog-actions question">
+        <button className="danger" onClick={reply(true)}>{yes}</button>
+        <button onClick={reply(false)}>{t.cancel}</button>
+      </div>
+    </Dialog>
+  )
+}
+
+function Menu({ app }: { app: AppState }) {
+  const { store, data, session } = app
+  const details = useRef<HTMLDetailsElement>(null)
+  const file = useRef<HTMLInputElement>(null)
+  const run = (action: () => void) => () => {
+    details.current!.open = false
+    action()
+  }
+
+  function exportFile() {
+    const url = URL.createObjectURL(new Blob([toBackup(data)], { type: 'application/json' }))
+    const link = Object.assign(document.createElement('a'), { href: url, download: 'chavruta-tree.json' })
+    link.click()
+    URL.revokeObjectURL(url)
+  }
+
+  async function importFile(input: HTMLInputElement) {
+    const chosen = input.files?.[0]
+    input.value = ''
+    if (!chosen) return
+    let backup: Snapshot
+    try {
+      backup = fromBackup(await chosen.text())
+    } catch (e) {
+      console.error(e)
+      return app.notify(t.importFailed)
+    }
+    // Loading replaces what is there now, including newer corrections by others.
+    if (data.people.length && !(await app.confirm(t.confirmImport(backup.people.length, backup.chavrutot.length), t.importYes))) return
+    await app.change(() => store.save(backup), t.saveFailed)
+  }
+
+  async function clear() {
+    if (!(await app.confirm(t.confirmClear))) return
+    await app.change(async () => {
+      for (const c of data.chavrutot) await store.deleteChavruta(c.id)
+      for (const p of data.people) await store.deletePerson(p.id)
+    }, t.deleteFailed)
+    app.setMe(null)
+  }
+
+  return (
+    <details className="menu" ref={details} onBlur={(e) => {
+      if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.open = false
+    }}>
+      <summary aria-label={t.menu} title={t.menu}><span aria-hidden="true">⋯</span></summary>
+      <div className="menu-items">
+        {store.kind === 'device' && <p className="muted">{t.onDevice}</p>}
+        {store.kind === 'demo' ? <p>{t.demoMenu}</p> : (
+          <>
+            <button onClick={run(exportFile)}>{t.export}</button>
+            {(store.kind === 'device' || app.admin) && <button onClick={run(() => file.current!.click())}>{t.import}</button>}
+            {app.admin && <button onClick={run(() => go(to.history()))}>{t.history}</button>}
+          </>
+        )}
+        {store.kind === 'device' && data.people.length > 0 && <button className="danger" onClick={run(clear)}>{t.clear}</button>}
+        {store.kind === 'shared' && session.status === 'ready' && (
+          <button onClick={run(() => void app.change(() => store.signOut()))}>{t.signOut} ({session.email})</button>
+        )}
+      </div>
+      <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => void importFile(e.currentTarget)} />
+    </details>
+  )
+}

@@ -1,0 +1,169 @@
+import { describe, expect, test } from 'vitest'
+import { fromBackup, toBackup } from '../src/data/backup'
+import { sampleData } from '../src/data/sample'
+import { buildGraph, chavrutaProblem, neighborsOf, shortestPath, treeFrom } from '../src/domain/graph'
+import { currentHebrewYear, formatYears, gematria, hebrewYear } from '../src/domain/hebrew'
+import { layoutTree, NODE_H, NODE_W, packedLayout, radialLayout } from '../src/domain/layout'
+import { matchesName, sameName } from '../src/domain/search'
+import type { Chavruta, Person, Snapshot } from '../src/domain/types'
+import { ageText } from '../src/ui/period'
+
+const person = (id: string, extra: Partial<Person> = {}): Person => ({
+  id, firstName: id, lastName: '', isRabbi: false, machzor: null, createdBy: null, ...extra,
+})
+const pair = (a: string, b: string, from: number | null = 5784, to = from): Chavruta => ({
+  id: `${a}${b}${from}`, personA: a < b ? a : b, personB: a < b ? b : a, fromYear: from, toYear: to, seder: null, sameShiur: false, topic: '', createdBy: null,
+})
+const web = (ids: string, ...chavrutot: Chavruta[]): Snapshot => ({ people: [...ids].map((i) => person(i)), chavrutot })
+
+describe('Hebrew years', () => {
+  test('gematria', () => {
+    expect([5, 15, 16, 30, 35, 115, 784, 787].map(gematria)).toEqual(['ה׳', 'ט״ו', 'ט״ז', 'ל׳', 'ל״ה', 'קט״ו', 'תשפ״ד', 'תשפ״ז'])
+    expect(hebrewYear(5784)).toBe('תשפ״ד')
+  })
+  test('ranges', () => {
+    expect(formatYears(5783, 5785)).toBe('תשפ״ג–תשפ״ה')
+    expect(formatYears(5784, 5784)).toBe('תשפ״ד')
+    expect(formatYears(null, null)).toBe('')
+  })
+  test('the year turns over on Rosh Hashana', () => {
+    expect(currentHebrewYear(new Date(2026, 11, 25))).toBe(5787)
+    expect(currentHebrewYear(new Date(2023, 8, 15, 12))).toBe(5783)
+    expect(currentHebrewYear(new Date(2023, 8, 16, 12))).toBe(5784)
+  })
+})
+
+describe('graph', () => {
+  // a-b, a-c, b-c, c-d, and e alone
+  const data = web('abcde', pair('a', 'b', 5780), pair('c', 'a', 5781), pair('b', 'c', 5782), pair('c', 'd', 5784))
+
+  test('a pair seen from both sides, with separate periods kept', () => {
+    const g = buildGraph(web('ab', pair('b', 'a', 5784), pair('a', 'b', 5781)))
+    for (const [me, other] of [['a', 'b'], ['b', 'a']] as const) {
+      const [n] = neighborsOf(g, me)
+      expect(n!.person.id).toBe(other)
+      expect(n!.periods.map((p) => p.fromYear)).toEqual([5781, 5784])
+    }
+  })
+  test('everyone appears once and no link is lost', () => {
+    const t = treeFrom(buildGraph(data), 'a', 9)
+    expect([...t.nodes.keys()].sort()).toEqual(['a', 'b', 'c', 'd'])
+    expect(t.crossLinks).toEqual([['b', 'c']])
+  })
+  test('people past the depth limit are counted', () => {
+    const t = treeFrom(buildGraph(data), 'a', 1)
+    expect(t.nodes.size).toBe(3)
+    expect(t.hiddenCount).toBe(1)
+  })
+  test('year filter covers the whole range and leaves out unknown years', () => {
+    const g = (y: number) => neighborsOf(buildGraph(web('abc', pair('a', 'b', 5781, 5783), pair('a', 'c', null)), y), 'a').length
+    expect([5780, 5781, 5782, 5783, 5784].map(g)).toEqual([0, 1, 1, 1, 0])
+  })
+  test('shortest path', () => {
+    const g = buildGraph(data)
+    expect(shortestPath(g, 'b', 'd')).toEqual(['b', 'c', 'd'])
+    expect(shortestPath(g, 'a', 'a')).toEqual(['a'])
+    expect(shortestPath(g, 'a', 'e')).toEqual([])
+    expect(shortestPath(g, 'a', 'nobody')).toEqual([])
+  })
+  test('refuses what makes no sense', () => {
+    const old = [pair('a', 'b', 5781, 5783), pair('a', 'c', null)]
+    const check = (c: Chavruta) => chavrutaProblem({ ...c, id: 'new' }, old, 5787)
+    expect(check(pair('a', 'a'))).toBe('samePerson')
+    expect(check(pair('a', 'b', 5785, 5784))).toBe('yearOrder')
+    expect(check(pair('a', 'b', 5790))).toBe('yearRange')
+    expect(check({ ...pair('a', 'b'), toYear: null })).toBe('halfYears')
+    expect(check(pair('b', 'a', 5783, 5784))).toBe('overlap')
+    expect(check(pair('a', 'c', null))).toBe('overlap')
+    expect(check(pair('a', 'b', 5784))).toBeNull()
+    expect(check(pair('a', 'b', null))).toBeNull()
+    expect(check({ ...pair('a', 'b', 5782), seder: 'evening' })).toBeNull() // another seder, same years
+    expect(chavrutaProblem(old[0]!, old, 5787)).toBeNull() // editing a row does not clash with itself
+  })
+})
+
+describe('layout', () => {
+  // Small repeatable random generator, so a failure can be reproduced.
+  const random = (seed: number) => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646
+
+  test('no two names overlap, on 150 random yeshivas', () => {
+    for (let seed = 1; seed <= 150; seed++) {
+      const r = random(seed)
+      const n = 2 + Math.floor(r() * 90)
+      const people = Array.from({ length: n }, (_, i) => person(`p${i}`))
+      const links = Array.from({ length: Math.floor(n * (0.8 + r() * 2)) }, () => [Math.floor(r() * n), Math.floor(r() * n)])
+      const chavrutot = links.filter(([a, b]) => a !== b).map(([a, b]) => pair(`p${a}`, `p${b}`))
+      const tree = treeFrom(buildGraph({ people, chavrutot }), 'p0', 6)
+      for (const layout of [radialLayout, packedLayout]) {
+      const { positions } = layout(tree)
+      expect(positions.size).toBe(tree.nodes.size)
+      const spots = [...positions.values()]
+      for (let i = 0; i < spots.length; i++)
+        for (let j = i + 1; j < spots.length; j++) {
+          const a = spots[i]!, b = spots[j]!
+          if (Math.abs(a.x - b.x) < NODE_W && Math.abs(a.y - b.y) < NODE_H) throw new Error(`overlap, seed ${seed}`)
+        }
+      }
+    }
+  })
+
+  test('a whole yeshiva stays compact, a small tree keeps its branches', () => {
+    const chain = (n: number, step: number) => {
+      const people = Array.from({ length: n }, (_, i) => person(`p${i}`))
+      const chavrutot = people.slice(1).map((p, i) => pair(`p${Math.floor(i / step)}`, p.id))
+      return treeFrom(buildGraph({ people, chavrutot }), 'p0', 99)
+    }
+    const big = chain(400, 3)
+    expect(layoutTree(big).rings.at(-1)).toBeLessThan(3000)
+    const small = chain(12, 3)
+    expect(layoutTree(small)).toEqual(radialLayout(small))
+  })
+})
+
+describe('older and younger', () => {
+  test('worked out from the machzor, from each side', () => {
+    const [m31, m32, unknown] = [person('a', { machzor: 31 }), person('b', { machzor: 32 }), person('c')]
+    expect(ageText(m32, m31, [])).toBe('חברותא בוגרת')
+    expect(ageText(m31, m32, [])).toBe('חברותא צעירה')
+    expect(ageText(m31, { ...m32, machzor: 31 }, [])).toBe('')
+    expect([ageText(m31, unknown, []), ageText(unknown, m31, [])]).toEqual(['', ''])
+    const equals = [pair('a', 'b'), { ...pair('a', 'b', 5785), sameShiur: true }]
+    expect([ageText(m31, m32, equals), ageText(m32, m31, equals)]).toEqual(['', ''])
+  })
+})
+
+describe('names', () => {
+  const p = person('1', { firstName: 'יונתן', lastName: 'בן-דוד', isRabbi: true })
+  test('search', () => {
+    for (const q of ['יונ', 'בן דוד', ' דוד  יונתן ', 'הרב יונתן', 'יוֹנָתָן']) expect(matchesName(p, q)).toBe(true)
+    expect(matchesName(p, 'נתן')).toBe(false)
+  })
+  test('same name despite spelling marks', () => expect(sameName(p, 'יונתן ', 'בן דוד')).toBe(true))
+})
+
+describe('backup', () => {
+  test('round trip', () => {
+    const data = sampleData()
+    expect(fromBackup(toBackup(data))).toEqual(data)
+  })
+  test('row versions stay out of the file', () => {
+    const data = { people: [person('a', { version: 'v1' })], chavrutot: [] }
+    expect(fromBackup(toBackup(data)).people[0]).toEqual(person('a'))
+    expect(toBackup(data)).not.toContain('v1')
+  })
+  test('a backup from before seder existed still loads', () => {
+    const data = sampleData()
+    const old = { ...data, chavrutot: data.chavrutot.map(({ seder: _s, sameShiur: _e, ...c }) => c) }
+    const loaded = fromBackup(toBackup(old as unknown as Snapshot))
+    expect(loaded.chavrutot).toEqual(data.chavrutot.map((c) => ({ ...c, seder: null })))
+  })
+  test('sample data follows the app’s own rules', () => {
+    const { chavrutot } = sampleData()
+    expect(chavrutot.filter((c) => chavrutaProblem(c, chavrutot, 5787))).toEqual([])
+  })
+  test('refuses other files and dangling rows', () => {
+    expect(() => fromBackup('{"people":[]}')).toThrow()
+    const data = sampleData()
+    expect(() => fromBackup(toBackup({ ...data, people: data.people.slice(1) }))).toThrow()
+  })
+})
