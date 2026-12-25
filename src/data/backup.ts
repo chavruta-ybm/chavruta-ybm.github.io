@@ -9,10 +9,13 @@ export function toBackup(data: Snapshot): string {
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null
 const yearOrNull = (v: unknown) => (Number.isInteger(v) ? (v as number) : null)
 
-/** Reads a backup file, checking every row. Throws on anything that is not a valid backup. */
-export function fromBackup(text: string): Snapshot {
+/**
+ * Reads a file, checking every row. Throws on anything that is not valid. A backup replaces what is in
+ * the tree. A list ("chavruta-list", same rows) only adds what is missing: see `onlyNew`.
+ */
+export function readFile(text: string): { kind: 'backup' | 'list'; data: Snapshot } {
   const raw: unknown = JSON.parse(text)
-  if (!isObject(raw) || raw.format !== 'chavruta-tree' || !Array.isArray(raw.people) || !Array.isArray(raw.chavrutot))
+  if (!isObject(raw) || (raw.format !== 'chavruta-tree' && raw.format !== 'chavruta-list') || !Array.isArray(raw.people) || !Array.isArray(raw.chavrutot))
     throw new Error('not a backup file')
   const people = raw.people.map((p: unknown): Person => {
     if (!isObject(p) || typeof p.id !== 'string' || typeof p.firstName !== 'string') throw new Error('bad person row')
@@ -35,5 +38,7 @@ export function fromBackup(text: string): Snapshot {
     const [fromYear, toYear] = [yearOrNull(c.fromYear), yearOrNull(c.toYear)]
     return { id: c.id, personA, personB, fromYear, toYear, seder, sameShiur: c.sameShiur === true, topic, createdBy: null }
   })
-  return { people, chavrutot }
+  return { kind: raw.format === 'chavruta-list' ? 'list' : 'backup', data: { people, chavrutot } }
 }
+
+export const fromBackup = (text: string): Snapshot => readFile(text).data

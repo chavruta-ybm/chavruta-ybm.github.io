@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { fromBackup, toBackup } from '../data/backup'
+import { readFile, toBackup } from '../data/backup'
 import { enter, takeInvite } from '../data/invite'
 import { sampleData } from '../data/sample'
 import { ConflictError, type Session, type Store } from '../data/store'
+import { onlyNew } from '../domain/additions'
 import { buildGraph, mostConnected } from '../domain/graph'
 import type { Person, Snapshot } from '../domain/types'
 import { Brand } from './Brand'
@@ -191,12 +192,20 @@ function Menu({ app }: { app: AppState }) {
     const chosen = input.files?.[0]
     input.value = ''
     if (!chosen) return
-    let backup: Snapshot
+    let file: ReturnType<typeof readFile>
     try {
-      backup = fromBackup(await chosen.text())
+      file = readFile(await chosen.text())
     } catch (e) {
       console.error(e)
       return app.notify(t.importFailed)
+    }
+    const backup = file.data
+    if (file.kind === 'list') {
+      const fresh = onlyNew(data, backup)
+      if (!fresh.people.length && !fresh.chavrutot.length) return app.notify(t.nothingNew)
+      if (!(await app.confirm(t.confirmAdd(fresh.people.length, fresh.chavrutot.length, backup.chavrutot.length - fresh.chavrutot.length), t.addYes))) return
+      if (await app.change(() => store.save(fresh), t.saveFailed)) app.notify(t.added(fresh.people.length, fresh.chavrutot.length))
+      return
     }
     // Loading replaces what is there now, including newer corrections by others.
     if (data.people.length && !(await app.confirm(t.confirmImport(backup.people.length, backup.chavrutot.length), t.importYes))) return

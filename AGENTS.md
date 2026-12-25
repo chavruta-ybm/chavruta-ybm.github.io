@@ -81,6 +81,13 @@ which is what gives the site its address. Renaming either one changes the addres
 Pushing to `main` publishes. If a test fails, the live site stays as it was. The database is separate:
 when a change comes with a new migration, run it in Supabase's SQL Editor **before** pushing.
 
+## Adding a list from elsewhere
+
+The menu's file loading takes two formats with the same rows. `chavruta-tree` is a backup and replaces.
+`chavruta-list` only adds what is missing (`src/domain/additions.ts`), and is how chavrutas from the
+yeshiva's student portal come in, with its developer's permission. Such files hold real names: keep
+them in `private/`, which git ignores.
+
 ## Joining
 
 `src/data/invite.ts`: an invite link is `<site>/#/join/<code>`. The code is kept in the browser through

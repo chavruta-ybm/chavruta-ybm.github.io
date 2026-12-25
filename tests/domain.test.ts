@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { fromBackup, toBackup } from '../src/data/backup'
+import { onlyNew } from '../src/domain/additions'
 import { sampleData } from '../src/data/sample'
 import { buildGraph, chavrutaProblem, neighborsOf, shortestPath, treeFrom } from '../src/domain/graph'
 import { currentHebrewYear, formatYears, gematria, hebrewYear, parseNumeral } from '../src/domain/hebrew'
@@ -170,5 +171,36 @@ describe('backup', () => {
     expect(() => fromBackup('{"people":[]}')).toThrow()
     const data = sampleData()
     expect(() => fromBackup(toBackup({ ...data, people: data.people.slice(1) }))).toThrow()
+  })
+})
+
+describe('adding a list', () => {
+  const named = (id: string, firstName: string, machzor: number | null) => person(id, { firstName, machzor })
+  const list: Snapshot = {
+    people: [named('x', 'משה', 47), named('y', 'דוד', 48), named('z', 'יוסף', 49)],
+    chavrutot: [{ ...pair('x', 'y', 5787), seder: 'morning' }, { ...pair('x', 'z', 5787), seder: 'noon' }],
+  }
+
+  test('an empty tree gets everything, and a second time nothing', () => {
+    expect(onlyNew({ people: [], chavrutot: [] }, list)).toEqual(list)
+    expect(onlyNew(list, list)).toEqual({ people: [], chavrutot: [] })
+  })
+  test('people already there are recognised by name, unless the machzor differs', () => {
+    const tree = { people: [named('q', 'משה', null), named('b', 'דוד', 20)], chavrutot: [] }
+    const fresh = onlyNew(tree, list)
+    expect(fresh.people.map((p) => p.id)).toEqual(['y', 'z'])
+    expect(fresh.chavrutot.map((c) => [c.personA, c.personB])).toEqual([['q', 'y'], ['q', 'z']])
+  })
+  test('a chavruta already recorded for those years is not repeated', () => {
+    const people = list.people
+    const kept = (c: Chavruta) => onlyNew({ people, chavrutot: [{ ...c, id: 'old' }] }, list).chavrutot.length
+    expect(kept({ ...pair('x', 'y', 5786, 5788), seder: 'morning' })).toBe(1)
+    expect(kept(pair('x', 'y', 5787))).toBe(1)
+    expect(kept({ ...pair('x', 'y', 5787), seder: 'evening' })).toBe(2)
+    expect(kept({ ...pair('x', 'y', 5785), seder: 'morning' })).toBe(2)
+  })
+  test('a new row follows the pair in being of the same shiur', () => {
+    const tree = { people: list.people, chavrutot: [{ ...pair('x', 'y', 5780), sameShiur: true }] }
+    expect(onlyNew(tree, list).chavrutot[0]!.sameShiur).toBe(true)
   })
 })
