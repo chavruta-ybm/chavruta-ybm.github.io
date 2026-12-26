@@ -1,10 +1,10 @@
-import { canDelete } from '../data/store'
+import { canDelete, editsNow } from '../data/store'
 import { neighborsOf } from '../domain/graph'
 import { fullName } from '../domain/search'
 import type { Chavruta, Person } from '../domain/types'
 import { useApp } from './context'
 import { save } from './forms'
-import { ageText, whenText } from './period'
+import { ageText, detailsText, whenText } from './period'
 import { go, to } from './router'
 import { t } from './text'
 
@@ -13,6 +13,8 @@ export function PersonPanel({ person }: { person: Person }) {
   const { graph, me } = app
   const neighbors = neighborsOf(graph, person.id)
   const isMe = me === person.id
+  const direct = editsNow(app.store, app.session, me, person.id)
+  const mySuggestion = !app.admin && app.suggestions.find((s) => s.person.id === person.id)
 
   /** Only one of the two can say that it happened, from either one's page. */
   const mine = (c: Chavruta) => me !== null && (c.personA === me || c.personB === me)
@@ -37,8 +39,16 @@ export function PersonPanel({ person }: { person: Person }) {
         <button className="primary" onClick={() => app.editChavruta({ withPerson: person.id })}>{t.add}</button>
         {me && !isMe && <button onClick={() => go(to.path(me, person.id))}>{t.howConnected}</button>}
         {!me && <button onClick={() => app.setMe(person.id)}>{t.me}</button>}
-        {isMe && <button onClick={() => app.setMe(null)}>{t.notMe}</button>}
+        {isMe && direct && <button onClick={() => app.editPerson(person)}>{t.editMine}</button>}
+        {isMe && <button className="quiet" onClick={() => app.setMe(null)}>{t.notMe}</button>}
       </div>
+
+      {mySuggestion && (
+        <p className="hint">
+          {t.waitingFor} {detailsText(mySuggestion.person)}{' '}
+          <button className="quiet" onClick={() => void app.change(() => app.store.corrections!.dismiss(mySuggestion.id), t.dismissFailed)}>{t.takeBack}</button>
+        </p>
+      )}
 
       <ul className="chavrutot">
         {neighbors.map(({ person: other, periods }) => (
@@ -66,7 +76,7 @@ export function PersonPanel({ person }: { person: Person }) {
       </ul>
 
       <footer>
-        <button className="quiet" onClick={() => app.editPerson(person)}>{t.editPerson}</button>
+        {!(isMe && direct) && <button className="quiet" onClick={() => app.editPerson(person)}>{direct ? t.editPerson : t.suggestEdit}</button>}
         {app.admin && <button className="quiet" onClick={() => app.mergeInto(person)}>{t.mergeOpen}</button>}
         {canDelete(app.session, person) && (
           <button className="quiet" onClick={async () => {

@@ -1,6 +1,12 @@
 import { formatYears } from '../domain/hebrew'
 import type { Chavruta, Person } from '../domain/types'
+import { fullName } from '../domain/search'
 import { t } from './text'
+
+/** A person's own details in one line. */
+export function detailsText(p: Person): string {
+  return [fullName(p), p.machzor && t.machzorN(p.machzor)].filter(Boolean).join(' · ')
+}
 
 /** "תשפ״ד · סדר בוקר", leaving out what is not known. */
 export function whenText(c: Chavruta): string {

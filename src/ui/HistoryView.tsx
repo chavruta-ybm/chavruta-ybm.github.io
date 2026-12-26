@@ -3,7 +3,7 @@ import type { AdminTools, Change } from '../data/store'
 import { fullName } from '../domain/search'
 import type { Chavruta, Person } from '../domain/types'
 import { useApp } from './context'
-import { whenText } from './period'
+import { detailsText, whenText } from './period'
 import { t } from './text'
 
 const FIRST = 100
@@ -50,7 +50,7 @@ export function HistoryView({ admin }: { admin: AdminTools }) {
   }
   const describe = (row: Person | Chavruta) =>
     'firstName' in row
-      ? [fullName(row), row.machzor && t.machzorN(row.machzor)].filter(Boolean).join(' · ')
+      ? detailsText(row)
       : [t.pairOf(nameOf(row.personA), nameOf(row.personB)), whenText(row), row.topic, row.sameShiur && t.asEquals, row.unverified && t.unverified].filter(Boolean).join(' · ')
 
   async function undo(c: Change) {

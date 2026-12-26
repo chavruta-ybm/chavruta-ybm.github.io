@@ -1,6 +1,7 @@
 // The adapter against a stand-in for Supabase's REST API. Permissions are tested in database.test.ts.
 import { afterEach, expect, test, vi } from 'vitest'
-import { ConflictError } from '../src/data/store'
+import { DeviceStore } from '../src/data/deviceStore'
+import { ConflictError, editsNow } from '../src/data/store'
 import { SupabaseStore } from '../src/data/supabaseStore'
 
 type Handler = (url: URL, init: RequestInit) => unknown
@@ -70,11 +71,33 @@ test('history goes past the 1000-row page limit', async () => {
 })
 
 test('members come with their role, and a role change names the member', async () => {
-  const { store, calls } = storeWith(() => [{ user_id: 'u', name: 'n', email: 'a@example.com', role: 'admin', joined_at: 'then' }])
-  expect(await store.admin.members()).toEqual([{ id: 'u', name: 'n', email: 'a@example.com', role: 'admin', joinedAt: 'then' }])
+  const { store, calls } = storeWith(() => [{ user_id: 'u', name: 'n', email: 'a@example.com', role: 'admin', joined_at: 'then', person_id: 'p' }])
+  expect(await store.admin.members()).toEqual([{ id: 'u', name: 'n', email: 'a@example.com', role: 'admin', joinedAt: 'then', personId: 'p' }])
   await store.admin.setRole('u', 'blocked')
   expect(calls[1]!.url.pathname).toBe('/rest/v1/rpc/set_member_role')
   expect(JSON.parse(calls[1]!.body)).toEqual({ member: 'u', new_role: 'blocked' })
+})
+
+test('suggestions come oldest first, with who suggested, and are approved on the version that was seen', async () => {
+  const row = (id: string, at: string) => ({ id, person_id: 'p', first_name: 'f', last_name: '', is_rabbi: false, machzor: null, suggested_by: 'u', suggested_at: at })
+  const { store, calls } = storeWith((url) => url.pathname.endsWith('/members') ? [{ user_id: 'u', email: 'a@example.com' }]
+    : url.pathname.endsWith('/suggestions') ? [row('late', '2'), row('early', '1')] : null)
+  const found = await store.corrections.pending()
+  expect(found.map((s) => [s.id, s.email, s.person.id])).toEqual([['early', 'a@example.com', 'p'], ['late', 'a@example.com', 'p']])
+  await store.admin.approve(found[0]!, { ...found[0]!.person, version: 'v1' })
+  expect(calls.at(-1)!.url.pathname).toBe('/rest/v1/rpc/approve_suggestion')
+  expect(JSON.parse(calls.at(-1)!.body)).toEqual({ suggestion: 'early', seen: 'v1' })
+})
+
+test('whose details are saved at once', () => {
+  const { store } = storeWith(() => [])
+  const as = (isAdmin: boolean, personId: string | null) => ({ status: 'ready' as const, userId: 'u', email: null, isAdmin, personId })
+  expect(editsNow(store, as(false, null), 'p', 'p')).toBe(true) // the account is linked on this save
+  expect(editsNow(store, as(false, null), 'p', 'q')).toBe(false)
+  expect(editsNow(store, as(false, 'q'), 'p', 'p')).toBe(false) // says to be p, but already saved as q
+  expect(editsNow(store, as(false, 'q'), 'p', 'q')).toBe(true)
+  expect(editsNow(store, as(true, null), null, 'q')).toBe(true)
+  expect(editsNow(new DeviceStore(), as(false, null), null, 'q')).toBe(true)
 })
 
 test('a delete the database ignored is reported as a failure', async () => {

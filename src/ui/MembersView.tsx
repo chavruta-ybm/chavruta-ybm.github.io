@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { inviteLink } from '../data/invite'
 import { ROLES, type AdminTools, type Member } from '../data/store'
-import { normalize } from '../domain/search'
+import { fullName, normalize } from '../domain/search'
 import { useApp } from './context'
 import { t } from './text'
 
@@ -10,7 +10,7 @@ const day = new Intl.DateTimeFormat('he', { dateStyle: 'short' })
 /** Admins only: who has joined, what each may do, and the invite link. */
 export function MembersView({ admin }: { admin: AdminTools }) {
   const app = useApp()
-  const { data, session } = app
+  const { data, graph, session } = app
   const [members, setMembers] = useState<Member[] | null>(null)
   const [code, setCode] = useState<string | null>(null)
   const [failed, setFailed] = useState(false)
@@ -36,6 +36,9 @@ export function MembersView({ admin }: { admin: AdminTools }) {
 
   async function setRole(m: Member, role: Member['role']) {
     if (await app.confirm(t.confirmRole[role](nameOf(m)), t.roleYes[role])) await app.change(() => admin.setRole(m.id, role), t.roleFailed)
+  }
+  async function unlink(m: Member, person: string) {
+    if (await app.confirm(t.confirmUnlink(nameOf(m), person), t.unlink)) await app.change(() => admin.unlink(m.id), t.dismissFailed)
   }
   async function replaceLink() {
     if (code && !(await app.confirm(t.confirmNewLink, t.newLink))) return
@@ -65,12 +68,15 @@ export function MembersView({ admin }: { admin: AdminTools }) {
       )}
       {shown.length === 0 && <p className="muted">{t.nobodyFound}</p>}
       <ul className="members">
-        {shown.map((m) => (
+        {shown.map((m) => {
+          const person = m.personId && graph.people.get(m.personId)
+          return (
           <li key={m.id}>
             <div>
               <strong>{nameOf(m)}</strong>
               {m.name && m.email && <p className="muted"><bdi>{m.email}</bdi></p>}
               <p className="muted">{t.joined(day.format(new Date(m.joinedAt)))}</p>
+              {person && <p className="muted">{t.linkedTo(fullName(person))} <button className="quiet" onClick={() => void unlink(m, fullName(person))}>{t.unlink}</button></p>}
             </div>
             {m.id === me ? <span className="muted">{t.roles[m.role]} ({t.you})</span> : (
               <select value={m.role} aria-label={t.roleOf(nameOf(m))} onChange={(e) => void setRole(m, e.target.value as Member['role'])}>
@@ -78,7 +84,8 @@ export function MembersView({ admin }: { admin: AdminTools }) {
               </select>
             )}
           </li>
-        ))}
+          )
+        })}
       </ul>
     </section>
   )

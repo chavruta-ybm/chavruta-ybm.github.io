@@ -49,8 +49,9 @@ test('guessing the join code is limited', async () => {
   await expect(as(GUESSER, `select join_yeshiva('right-code')`)).rejects.toThrow(/too many attempts/)
 })
 
-test('members read everything and may correct each other', async () => {
+test('members read everything, and correcting a row does not take over who added it', async () => {
   expect((await as(OTHER, 'select * from people')).rows).toHaveLength(3)
+  await as(OTHER, `select claim_person('${P1}')`) // whose details may be changed: corrections.test.ts
   await as(OTHER, `update people set first_name = 'fixed', created_by = '${OTHER}' where id = '${P1}'`)
   const { rows } = await as(MEMBER, `select first_name, created_by from people where id = '${P1}'`)
   expect(rows).toEqual([{ first_name: 'fixed', created_by: MEMBER }]) // authorship cannot be taken over

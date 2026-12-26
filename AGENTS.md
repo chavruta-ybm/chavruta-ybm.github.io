@@ -32,9 +32,9 @@ in `.env.example` set, it runs in **shared mode** on Supabase: [docs/SETUP-SHARE
 |---|---|
 | `src/domain/` | Plain TypeScript, no browser or React. `types.ts` data model, `graph.ts` tree, shortest path and validation, `layout.ts` radial layout, `hebrew.ts` years and gematria, `search.ts` names |
 | `src/data/store.ts` | The interface between the app and its storage. `deviceStore.ts` and `supabaseStore.ts` implement it; `index.ts` picks one |
-| `src/ui/` | React. `App.tsx` loading and shell, `TreeView.tsx`, `PersonPanel.tsx`, `PeopleView.tsx`, `PathView.tsx`, `HistoryView.tsx` and `MembersView.tsx` (admins), `forms.tsx`, `text.ts` every visible string |
+| `src/ui/` | React. `App.tsx` loading and shell, `TreeView.tsx`, `PersonPanel.tsx`, `PeopleView.tsx`, `PathView.tsx`, `SearchButton.tsx`, `HistoryView.tsx`, `MembersView.tsx` and `SuggestionsView.tsx` (admins), `forms.tsx`, `text.ts` every visible string |
 | `supabase/migrations/` | The whole backend: tables, constraints, permissions, history |
-| `tests/` | `postgres.ts` runs the real migrations in an in-process Postgres, for `database.test.ts`, `admin.test.ts` and `members.test.ts` |
+| `tests/` | `postgres.ts` runs the real migrations in an in-process Postgres, for `database.test.ts`, `admin.test.ts`, `members.test.ts` and `corrections.test.ts` |
 | `.github/workflows/publish.yml` | Every push to `main`: tests, build, GitHub Pages |
 | `old-address/` | What the first address, on Netlify, serves: a redirect that keeps invite links working |
 
@@ -62,7 +62,11 @@ in `.env.example` set, it runs in **shared mode** on Supabase: [docs/SETUP-SHARE
 11. **`unverified` marks a chavruta copied from an old list of planned pairs**, which may never have happened. It is
     shown wherever the chavruta is. Either one of the two can confirm it, and one is enough (owner's decision): only they get the button.
     The database cannot check that, because who you are is kept in the browser. It is an ordinary edit, kept in the history.
-12. **Migrations are never edited once run.** Add a new numbered file. Tests run all of them in order.
+12. **A person's name and machzor** are changed at once only by that person or an admin; anyone else's change waits in
+    `suggestions` for an admin (owner's decision). A trigger in `0006_corrections.sql` enforces it. Chavrutas are still open to all.
+    For this the database knows who an account is (`members.person_id`): set once, on the first save of one's own details, and
+    cleared only by an admin, under חברים והרשאות. "זה אני" by itself is still only in the browser.
+13. **Migrations are never edited once run.** Add a new numbered file. Tests run all of them in order.
 
 ## Admin tools
 
@@ -104,7 +108,7 @@ the code, so the protection is the link itself: whoever has it can join.
 ## Who is using it
 
 On the first visit in shared mode, `WhoAmI.tsx` asks who you are, and the tree then opens on you. The
-answer is kept in the browser, not in the database, so it is asked once per device and forgotten on
+answer is kept in the browser, not in the database (until they save their own details, see rule 12), so it is asked once per device and forgotten on
 signing out or choosing "אני לא …" in the menu. If the Google name matches exactly one person, that person is already filled in.
 `mostConnected` is only for whoever skipped the question.
 
@@ -135,7 +139,7 @@ against a stand-in API.
 
 **Live site:** https://chavruta-ybm.github.io/, published by GitHub Actions. The first
 address was https://chavruta-ybm.netlify.app. The Supabase project was created in December 2026.
-Migrations `0001` to `0005` have been run on it. Checked on the live project: without signing in, every
+Migrations `0001` to `0005` have been run on it. `0006` (corrections) has to be run before the version that uses it is pushed to `main`. Checked on the live project: without signing in, every
 table and the admin functions refuse access.
 
 **In use** since 25 December 2026: members add chavrutas themselves, and the portal's list of names has been loaded. On 26 December the planned pairs of 5781 to 5785 were added: 656 chavrutas, all `unverified`, and 15 people.

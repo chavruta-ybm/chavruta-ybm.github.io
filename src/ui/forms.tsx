@@ -1,5 +1,5 @@
 import { useId, useState, type FormEvent } from 'react'
-import { canDelete, ConflictError } from '../data/store'
+import { canDelete, ConflictError, editsNow } from '../data/store'
 import { chavrutaProblem, orderedPair } from '../domain/graph'
 import { currentHebrewYear, gematria, hebrewYear, parseNumeral } from '../domain/hebrew'
 import { fullName, sameName } from '../domain/search'
@@ -208,26 +208,46 @@ export function ChavrutaForm({ draft, onClose }: { draft: ChavrutaDraft; onClose
   )
 }
 
+/** Saves at once for whoever may, and otherwise sends the change to wait for an admin. */
 export function PersonForm({ person, onClose }: { person: Person; onClose(): void }) {
   const app = useApp()
-  const [value, setValue] = useState(person)
+  const { store, session, suggestions } = app
+  const direct = editsNow(store, session, app.me, person.id)
+  const waiting = app.admin ? undefined : suggestions.find((s) => s.person.id === person.id)
+  const mustLink = direct && !!store.corrections && !app.admin && session.status === 'ready' && session.personId !== person.id
+  const [value, setValue] = useState<Person>(() => (waiting && !direct ? { ...waiting.person, createdBy: person.createdBy, version: person.version } : person))
   const [problem, setProblem] = useState('')
   const [busy, setBusy] = useState(false)
+
+  async function send(p: Person): Promise<string | null> {
+    if (direct && (!mustLink || (await store.corrections!.claim(p.id).catch(() => false)))) return save(app, { people: [p] })
+    if (!(await app.change(() => store.corrections!.suggest(p)))) return t.saveFailed
+    app.notify(direct ? t.sentInstead : t.suggested)
+    return null
+  }
+
   return (
-    <Dialog title={t.editPerson} onClose={onClose}>
+    <Dialog title={!direct ? t.suggestEdit : app.me === person.id ? t.editMine : t.editPerson} onClose={onClose}>
       <form onSubmit={async (e) => {
         e.preventDefault()
-        if (!value.firstName.trim()) return setProblem(t.needFirstName)
+        const p = tidy(value)
+        if (!p.firstName) return setProblem(t.needFirstName)
+        const same = p.firstName === person.firstName && p.lastName === person.lastName && p.isRabbi === person.isRabbi && p.machzor === person.machzor
+        if (same && !waiting) return onClose()
         setBusy(true)
-        const failure = await save(app, { people: [tidy(value)] })
+        const failure = same && !direct && waiting
+          ? (await app.change(() => store.corrections!.dismiss(waiting.id))) ? null : t.saveFailed
+          : await send(p)
         setBusy(false)
         if (failure) setProblem(failure)
         else onClose()
       }}>
+        {!direct && <p className="hint">{t.suggestIntro(fullName(person))}</p>}
+        {mustLink && <p className="muted">{t.linkIntro}</p>}
         <PersonFields person={value} onChange={setValue} />
         {problem && <p className="error" role="alert">{problem}</p>}
         <div className="dialog-actions">
-          <button className="primary" disabled={busy}>{busy ? t.saving : t.save}</button>
+          <button className="primary" disabled={busy}>{busy ? t.saving : direct ? t.save : t.sendSuggestion}</button>
           <button type="button" onClick={onClose}>{t.cancel}</button>
         </div>
       </form>

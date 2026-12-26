@@ -80,7 +80,12 @@ input[type='checkbox'] { width: 18px; height: 18px; accent-color: var(--primary)
 .top nav a { display: flex; align-items: center; padding: 0 14px; text-decoration: none; font-weight: 600; color: var(--muted); border-block: 4px solid transparent; white-space: nowrap; }
 .top nav a[aria-current] { border-bottom-color: var(--gold); color: var(--ink); font-weight: 700; }
 .top .add { background: var(--gold); border-color: var(--gold); color: var(--on-gold); }
+.top .short { display: none; }
+.top .search-open { display: grid; place-items: center; width: 40px; padding: 0; border-color: transparent; background: none; }
+.top .search-open:hover { background: var(--bg); }
 .menu { position: relative; }
+.menu summary { position: relative; }
+.badge { position: absolute; top: 0; inset-inline-end: 0; min-width: 18px; padding: 0 5px; border-radius: 99px; background: var(--danger); color: var(--surface); font: 700 0.75rem/18px system-ui, sans-serif; text-align: center; }
 .menu summary { list-style: none; cursor: pointer; width: 40px; height: 40px; display: grid; place-items: center; font-size: 1.5rem; border-radius: var(--radius); }
 .menu summary::-webkit-details-marker { display: none; }
 .menu-items {
@@ -179,6 +184,12 @@ main { flex: 1; min-height: 0; overflow: auto; }
 dialog { width: min(520px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; padding: 22px; border: 0; border-radius: 12px; background: var(--surface); color: var(--ink); }
 dialog::backdrop { background: #04142b99; }
 dialog form { display: grid; gap: 14px; margin-top: 16px; }
+dialog:has(.find) { margin-top: 8dvh; } /* stays in place while the list grows, above a phone's keyboard */
+.find ul { max-height: 50dvh; overflow: auto; }
+.find li { border-top: 1px solid var(--line); }
+.find li.muted { padding: 10px 4px; }
+.find a { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; padding: 10px 4px; text-decoration: none; }
+.find a:hover { background: var(--bg); }
 fieldset { margin: 0; padding: 12px; display: grid; gap: 12px; border: 1px solid var(--line); border-radius: var(--radius); min-width: 0; }
 fieldset > button { justify-self: start; }
 legend { font-weight: 700; padding: 0 6px; }
@@ -210,6 +221,8 @@ legend { font-weight: 700; padding: 0 6px; }
   .top .brand h1 { font-size: 1.05rem; }
   .top .brand p { font-size: 0.8rem; }
   .top .add { min-height: 36px; padding: 4px 12px; }
+  .top .wide { display: none; }
+  .top .short { display: inline; }
   .top nav { order: 9; position: fixed; inset: auto 0 0 0; z-index: 5; background: var(--primary); padding-bottom: env(safe-area-inset-bottom); }
   .top nav a, .top nav a[aria-current] { flex: 1; justify-content: center; min-height: 52px; padding: 0 6px; color: var(--on-primary); }
   #root { padding-bottom: calc(52px + env(safe-area-inset-bottom)); }
@@ -221,4 +234,10 @@ legend { font-weight: 700; padding: 0 6px; }
   .tree-zoom { inset-inline-start: 10px; bottom: 10px; }
   .tree-zoom .icon { display: none; } /* pinch instead */
   .tree-note { bottom: 10px; inset-inline-end: 10px; }
+}
+@media (max-width: 400px) {
+  .top { gap: 4px; }
+}
+@media (max-width: 340px) {
+  .top .brand img { display: none; }
 }

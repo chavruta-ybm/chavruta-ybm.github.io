@@ -1,6 +1,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import type { Chavruta, Person, Seder, Snapshot } from '../domain/types'
-import { ConflictError, type AdminTools, type Change, type Member, type Session, type Store } from './store'
+import { ConflictError, type AdminTools, type Change, type Corrections, type Member, type Session, type Store, type Suggestion } from './store'
 
 interface PersonRow {
   id: string
@@ -23,6 +23,16 @@ interface ChavrutaRow {
   unverified: boolean
   created_by: string | null
   updated_at: string
+}
+interface SuggestionRow {
+  id: string
+  person_id: string
+  first_name: string
+  last_name: string
+  is_rabbi: boolean
+  machzor: number | null
+  suggested_by: string
+  suggested_at: string
 }
 interface HistoryRow {
   id: number
@@ -91,11 +101,11 @@ export class SupabaseStore implements Store {
     const { data } = await this.db.auth.getSession()
     const user = data.session?.user
     if (!user) return { status: 'signedOut' }
-    const { data: member, error } = await this.db.from('members').select('role').eq('user_id', user.id).maybeSingle()
+    const { data: member, error } = await this.db.from('members').select('role, person_id').eq('user_id', user.id).maybeSingle()
     if (error) throw error
     if (!member) return { status: 'needsCode', email: user.email ?? '' }
     if (member.role === 'blocked') return { status: 'blocked', email: user.email ?? '' }
-    return { status: 'ready', userId: user.id, email: user.email ?? null, name: (user.user_metadata?.full_name as string | undefined) ?? null, isAdmin: member.role === 'admin' }
+    return { status: 'ready', userId: user.id, email: user.email ?? null, name: (user.user_metadata?.full_name as string | undefined) ?? null, isAdmin: member.role === 'admin', personId: member.person_id as string | null }
   }
 
   async signIn() {
@@ -143,9 +153,32 @@ export class SupabaseStore implements Store {
     }
   }
 
+  readonly corrections: Corrections = {
+    claim: async (person) => (await this.call('claim_person', { person })) === true,
+    suggest: async (p) => void (await this.call('suggest_details', {
+      person: p.id, new_first: p.firstName, new_last: p.lastName, new_rabbi: p.isRabbi, new_machzor: p.machzor,
+    })),
+    pending: async () => {
+      const rows = await this.all<SuggestionRow>('suggestions')
+      if (!rows.length) return []
+      const emails = await this.emails()
+      return rows.map((r): Suggestion => ({
+        id: r.id, by: r.suggested_by, email: emails.get(r.suggested_by) ?? null, at: r.suggested_at,
+        person: { id: r.person_id, firstName: r.first_name, lastName: r.last_name, isRabbi: r.is_rabbi, machzor: r.machzor, createdBy: null },
+      })).sort((a, b) => a.at.localeCompare(b.at))
+    },
+    dismiss: (id) => this.remove('suggestions', id),
+  }
+
+  /** By account. A member sees only their own. */
+  private async emails() {
+    const members = await this.all<{ user_id: string; email: string | null }>('members', 'user_id')
+    return new Map(members.map((m) => [m.user_id, m.email]))
+  }
+
   readonly admin: AdminTools = {
     history: async (limit) => {
-      const members = await this.all<{ user_id: string; email: string | null }>('members', 'user_id')
+      const emails = await this.emails()
       const changes: HistoryRow[] = []
       while (changes.length < limit) {
         const size = Math.min(PAGE, limit - changes.length)
@@ -157,7 +190,6 @@ export class SupabaseStore implements Store {
         changes.push(...(data as HistoryRow[]))
         if (data.length < size) break
       }
-      const emails = new Map(members.map((m) => [m.user_id, m.email]))
       return changes.map((h): Change => {
         const read = (row: HistoryRow['old_row']) =>
           row && (h.table_name === 'people' ? toPerson(row as PersonRow) : toChavruta(row as ChavrutaRow))
@@ -168,9 +200,19 @@ export class SupabaseStore implements Store {
     undo: async (changeId) => void (await this.call('undo_change', { change_id: changeId })),
     undoFrom: async (changeId) => (await this.call('undo_from', { change_id: changeId })) as { undone: number; skipped: number },
     merge: async (keep, extra) => void (await this.call('merge_people', { keep, extra })),
+    approve: async (s, current) => {
+      try {
+        await this.call('approve_suggestion', { suggestion: s.id, seen: current.version })
+      } catch (e) {
+        // Changed, approved or taken back meanwhile: a conflict makes the app load what is there now.
+        const { message } = e as { message?: string }
+        throw /changed since|no such/.test(message ?? '') ? new ConflictError(message) : e
+      }
+    },
+    unlink: async (memberId) => void (await this.call('unlink_member', { member: memberId })),
     members: async () => {
-      const rows = (await this.call('member_list')) as { user_id: string; name: string | null; email: string | null; role: Member['role']; joined_at: string }[]
-      return rows.map((r) => ({ id: r.user_id, name: r.name, email: r.email, role: r.role, joinedAt: r.joined_at }))
+      const rows = (await this.call('member_list')) as { user_id: string; name: string | null; email: string | null; role: Member['role']; joined_at: string; person_id: string | null }[]
+      return rows.map((r) => ({ id: r.user_id, name: r.name, email: r.email, role: r.role, joinedAt: r.joined_at, personId: r.person_id }))
     },
     setRole: async (memberId, role) => void (await this.call('set_member_role', { member: memberId, new_role: role })),
     inviteCode: async () => (await this.call('invite_code')) as string | null,

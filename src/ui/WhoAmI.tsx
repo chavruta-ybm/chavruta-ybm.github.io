@@ -16,7 +16,7 @@ export function WhoAmI({ onSkip }: { onSkip(): void }) {
   const app = useApp()
   const { session, data } = app
   const [side, setSide] = useState<Side>(() => (
-    { id: guessMe(data.people, session.status === 'ready' ? session.name : null), fresh: null }
+    { id: session.status === 'ready' ? (session.personId ?? guessMe(data.people, session.name)) : null, fresh: null }
   ))
   const [problem, setProblem] = useState('')
   const [busy, setBusy] = useState(false)

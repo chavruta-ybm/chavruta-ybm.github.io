@@ -6,7 +6,7 @@ import type { Seder } from '../domain/types'
 /** Every visible string, in one place. */
 export const t = {
   appName: 'עץ החברותות', yeshiva: 'ישיבת ברכת משה', town: 'מעלה אדומים',
-  tree: 'העץ', people: 'אנשים', connection: 'מה הקשר?', add: 'הוספת חברותא', menu: 'תפריט',
+  tree: 'העץ', people: 'אנשים', connection: 'מה הקשר?', add: 'הוספת חברותא', addShort: '+ חברותא', menu: 'תפריט',
   loading: 'טוען…', loadFailed: 'לא הצלחנו לטעון את העץ.', retry: 'לנסות שוב',
   saveFailed: 'השמירה לא הצליחה. שום דבר לא אבד, אפשר לנסות שוב.',
   deleteFailed: 'המחיקה לא הצליחה.',
@@ -31,11 +31,22 @@ export const t = {
   switchMe: (name: string) => `אני לא ${name}`,
   myName: 'השם שלי', notNow: 'לא עכשיו', chooseMe: 'צריך לבחור את השם שלך מהרשימה.',
   editPerson: 'עריכת פרטים', edit: 'עריכה', delete: 'מחיקה', close: 'סגירה', cancel: 'ביטול', save: 'שמירה', saving: 'שומר…',
+  editMine: 'עריכת הפרטים שלי', suggestEdit: 'הצעת תיקון לפרטים', sendSuggestion: 'שליחה לאישור',
+  suggestIntro: (name: string) => `השינוי בפרטים של ${name} יחכה לאישור של מנהל. עד אז העץ נשאר כמו שהוא.`,
+  suggested: 'ההצעה נשלחה, ומחכה לאישור של מנהל.', sentInstead: 'הרישום הזה לא מקושר לחשבון שלך, ולכן השינוי נשלח לאישור של מנהל.',
+  linkIntro: 'עם השמירה, החשבון שלך יקושר לרישום הזה בעץ, ומעכשיו תוכל לשנות בו פרטים בלי אישור.',
+  waitingFor: 'מחכה לאישור:', takeBack: 'ביטול ההצעה',
+  suggestions: 'הצעות תיקון', suggestionsN: (n: number) => `הצעות תיקון (${n})`,
+  suggestionsIntro: 'שינויים שחברים הציעו בפרטים של אחרים. אישור מעדכן את העץ, ואפשר לבטל אותו בהיסטוריה.',
+  noSuggestions: 'אין הצעות שמחכות.', now: 'עכשיו:', proposed: 'ההצעה:', approve: 'אישור', reject: 'דחייה',
+  approveFailed: 'האישור לא הצליח. אולי הפרטים השתנו בינתיים. בודקים שוב ומנסים.', dismissFailed: 'זה לא הצליח. אפשר לנסות שוב.',
+  linkedTo: (name: string) => `בעץ: ${name}`, unlink: 'ביטול הקישור',
+  confirmUnlink: (who: string, name: string) => `לבטל את הקישור בין ${who} לבין ${name}? בפעם הבאה שישמור את הפרטים שלו הוא יבחר מחדש.`,
   cannotDeletePerson: 'כדי למחוק אדם צריך קודם למחוק את החברותות שלו.',
   confirmDeletePerson: (name: string) => `למחוק את ${name} מהעץ?`,
   confirmDeleteChavruta: 'למחוק את החברותא הזאת?',
 
-  search: 'חיפוש לפי שם', nobodyFound: 'לא נמצא אף אחד בשם הזה.',
+  search: 'חיפוש לפי שם', searchPeople: 'חיפוש אדם', searchHint: 'בוחרים אדם, והעץ נפתח עליו.', nobodyFound: 'לא נמצא אף אחד בשם הזה.',
   waiting: (n: number) => (n === 1 ? 'יש עוד אדם אחד בלי חברותא רשומה. מוצאים אותו בחיפוש.' : `יש עוד ${n} אנשים בלי חברותא רשומה. מוצאים אותם בחיפוש.`),
   moreMatches: (n: number) => (n === 1 ? 'יש עוד אחד. כדאי להמשיך להקליד.' : `יש עוד ${n}. כדאי להמשיך להקליד.`),
 
@@ -91,7 +102,7 @@ export const t = {
     `${undone === 1 ? 'בוטל שינוי אחד' : `בוטלו ${undone} שינויים`}${skipped === 0 ? '' : skipped === 1 ? ', ושינוי אחד נשאר כי שונה מאז או שהוא בשימוש' : `, ו־${skipped} נשארו כי שונו מאז או שהם בשימוש`}.`,
 
   members: 'חברים והרשאות', membersFailed: 'לא הצלחנו לטעון את רשימת החברים.',
-  membersIntro: 'חבר רואה את כל העץ, מוסיף ומתקן. מנהל יכול גם למחוק הכול, לבטל שינויים, לאחד כפילויות ולנהל את הדף הזה.',
+  membersIntro: 'חבר רואה את כל העץ, מוסיף חברותות, עורך את הפרטים שלו ומציע תיקונים לפרטים של אחרים. מנהל יכול גם לאשר הצעות, למחוק הכול, לבטל שינויים, לאחד כפילויות ולנהל את הדף הזה.',
   roles: { member: 'חבר', admin: 'מנהל', blocked: 'חסום' } as Record<Member['role'], string>,
   you: 'אתה', joined: (date: string) => `בעץ מאז ${date}`, roleOf: (who: string) => `ההרשאה של ${who}`, searchMembers: 'חיפוש לפי שם או אימייל',
   confirmRole: {

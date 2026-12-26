@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react'
-import type { AdminTools, Session, Store } from '../data/store'
+import type { AdminTools, Session, Store, Suggestion } from '../data/store'
 import type { Graph } from '../domain/graph'
 import type { Chavruta, Person, Snapshot } from '../domain/types'
 
@@ -12,6 +12,8 @@ export interface AppState {
   /** Set only in shared mode, for an admin. */
   admin: AdminTools | null
   me: string | null
+  /** Changes to people's details that wait for an admin: your own, or everybody's for an admin. */
+  suggestions: Suggestion[]
   setMe(id: string | null): void
   /** Runs a change, reloads, and returns whether it worked. */
   change(action: () => Promise<void>, failure?: string): Promise<boolean>

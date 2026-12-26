@@ -13,7 +13,12 @@ beforeEach(async () => {
 
 const pair = (id: number, a: string, b: string, from: number | null, to = from, extra = `null, ''`) =>
   db.as(MEMBER, `insert into chavrutot (id, person_a, person_b, from_year, to_year, seder, topic) values ('${uuid(id)}', '${a}', '${b}', ${from}, ${to}, ${extra})`)
-const rename = (user: string, id: string, name: string) => db.as(user, `update people set first_name = '${name}' where id = '${id}'`)
+/** A member may only change who they are (corrections.test.ts), so here they become whoever they rename. */
+async function edit(user: string, id: string, change: string) {
+  await db.exec(`update members set person_id = null where person_id = '${id}'; update members set person_id = '${id}' where user_id = '${user}'`)
+  await db.as(user, `update people set ${change} where id = '${id}'`)
+}
+const rename = (user: string, id: string, name: string) => edit(user, id, `first_name = '${name}'`)
 const lastChange = async () => (await db.as(ADMIN, 'select max(id) as id from history')).rows[0]!.id as number
 const name = async (id: string) => (await db.as(ADMIN, `select first_name from people where id = '${id}'`)).rows[0]?.first_name
 const pairs = async () => (await db.as(ADMIN, 'select person_a, person_b, from_year, to_year, seder, topic, same_shiur from chavrutot order by from_year, seder')).rows
@@ -55,7 +60,7 @@ test('undoes everything one person did from a point on, and only that', async ()
   const from = await lastChange()
   await db.as(OTHER, `insert into people (id, first_name) values ('${uuid(50)}', 'spam')`)
   await db.as(OTHER, `insert into chavrutot (id, person_a, person_b) values ('${uuid(51)}', '${P1}', '${uuid(50)}')`)
-  await db.as(OTHER, `update people set first_name = 'spam' where id = '${P2}'`)
+  await rename(OTHER, P2, 'spam')
   await rename(MEMBER, P2, 'fixed already')
   const { rows } = await db.as(ADMIN, `select undo_from(${from}) as r`)
   expect(rows[0]!.r).toEqual({ undone: 3, skipped: 1 })
@@ -65,7 +70,7 @@ test('undoes everything one person did from a point on, and only that', async ()
 
 test('merging moves chavrutas, joins overlapping years and fills what was missing', async () => {
   const [KEEP, EXTRA] = [P3, P1] // the kept id sorts last, so the pair has to be turned around
-  await db.as(MEMBER, `update people set machzor = 35, last_name = 'x' where id = '${EXTRA}'`)
+  await edit(MEMBER, EXTRA, `machzor = 35, last_name = 'x'`)
   await pair(21, P2, KEEP, 5783, 5784, `'morning', 'a'`)
   await pair(22, EXTRA, P2, 5784, 5786, `'morning', 'b'`)
   await pair(23, EXTRA, P2, 5786, 5786, `'evening', ''`)

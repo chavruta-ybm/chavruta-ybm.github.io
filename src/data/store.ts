@@ -6,7 +6,7 @@ export type Session =
   | { status: 'needsCode'; email: string; /** What became of an invite link that was just tried. */ invite?: 'refused' | 'failed' }
   /** An admin took their access away. */
   | { status: 'blocked'; email: string }
-  | { status: 'ready'; userId: string | null; email: string | null; /** As in their Google account. */ name?: string | null; isAdmin: boolean }
+  | { status: 'ready'; userId: string | null; email: string | null; /** As in their Google account. */ name?: string | null; isAdmin: boolean; /** Who they are in the tree, once they saved their own details. */ personId?: string | null }
 
 /** Thrown by `save` when someone else changed or deleted the row after it was loaded. */
 export class ConflictError extends Error {}
@@ -30,6 +30,31 @@ export interface Member {
   email: string | null
   role: (typeof ROLES)[number]
   joinedAt: string
+  /** Who they are in the tree, if known. */
+  personId: string | null
+}
+
+/** A change to somebody's details that waits for an admin. */
+export interface Suggestion {
+  id: string
+  /** The person as they would be. The id is of the person in the tree. */
+  person: Person
+  /** Account that suggested it. */
+  by: string
+  /** Null when no longer a member. Only an admin is told. */
+  email: string | null
+  at: string
+}
+
+/** Shared mode: everyone edits their own details, and suggests changes to others'. The database checks this too. */
+export interface Corrections {
+  /** Says who this account is. False when it is already somebody else, or that person is another account's. */
+  claim(personId: string): Promise<boolean>
+  suggest(person: Person): Promise<void>
+  /** Your own that are waiting. For an admin, everybody's. Oldest first. */
+  pending(): Promise<Suggestion[]>
+  /** Taking your own back, or an admin turning one down. */
+  dismiss(suggestionId: string): Promise<void>
 }
 
 /** What only an admin may do. The database checks this too. */
@@ -42,6 +67,10 @@ export interface AdminTools {
   undoFrom(changeId: number): Promise<{ undone: number; skipped: number }>
   /** Moves every chavruta of `extra` to `keep` and deletes `extra`. */
   merge(keep: string, extra: string): Promise<void>
+  /** `current` is the person as the admin saw them. Refused if they were changed since. */
+  approve(suggestion: Suggestion, current: Person): Promise<void>
+  /** Forgets who a member is in the tree, so that they can choose again. */
+  unlink(memberId: string): Promise<void>
   /** Admins first. */
   members(): Promise<Member[]>
   /** Refused for your own role, so that an admin always remains. */
@@ -74,8 +103,16 @@ export interface Store {
   deleteChavruta(id: string): Promise<void>
   /** Refused while the person still has chavrutas. */
   deletePerson(id: string): Promise<void>
+  /** Shared mode only. Without it, everyone edits everything. */
+  readonly corrections?: Corrections
   /** Shared mode only. */
   readonly admin?: AdminTools
+}
+
+/** Whether a change to this person's details is saved at once, or waits for an admin. `me` is who the user says they are. */
+export function editsNow(store: Store, session: Session, me: string | null, personId: string): boolean {
+  if (session.status !== 'ready') return false
+  return !store.corrections || session.isAdmin || (session.personId ?? me) === personId
 }
 
 /** Anyone who joined may add and correct. Deleting is for whoever added the row, or an admin. */

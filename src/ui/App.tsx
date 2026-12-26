@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { readFile, toBackup } from '../data/backup'
 import { enter, takeInvite } from '../data/invite'
 import { sampleData } from '../data/sample'
-import { ConflictError, type Session, type Store } from '../data/store'
+import { ConflictError, type Session, type Store, type Suggestion } from '../data/store'
 import { onlyNew } from '../domain/additions'
 import { buildGraph, mostConnected } from '../domain/graph'
 import { fullName } from '../domain/search'
@@ -17,6 +17,8 @@ import { MembersView } from './MembersView'
 import { PathView } from './PathView'
 import { PeopleView } from './PeopleView'
 import { PersonPanel } from './PersonPanel'
+import { SearchButton } from './SearchButton'
+import { SuggestionsView } from './SuggestionsView'
 import { go, to, useRoute } from './router'
 import { TreeView } from './TreeView'
 import { WhoAmI } from './WhoAmI'
@@ -47,6 +49,7 @@ export function App({ store }: { store: Store }) {
 
   const [session, setSession] = useState<Session | null>(null)
   const [data, setData] = useState<Snapshot | null>(null)
+  const [suggestions, setSuggestions] = useState<Suggestion[]>([])
   const [failed, setFailed] = useState(false)
   const [notice, setNotice] = useState('')
   const [question, setQuestion] = useState<{ text: string; yes: string; answer(yes: boolean): void } | null>(null)
@@ -57,7 +60,11 @@ export function App({ store }: { store: Store }) {
   const refresh = useCallback(async () => {
     try {
       const s = await enter(store)
-      if (s.status === 'ready') setData(await store.load())
+      if (s.status === 'ready') {
+        const [loaded, waiting] = await Promise.all([store.load(), store.corrections?.pending() ?? []])
+        setData(loaded)
+        setSuggestions(waiting)
+      }
       setSession(s)
       setFailed(false)
     } catch (e) {
@@ -80,6 +87,7 @@ export function App({ store }: { store: Store }) {
   }, [refresh])
 
   const change = useCallback(async (action: () => Promise<void>, failure?: string) => {
+    setNotice('') // about an earlier try
     try {
       await action()
     } catch (e) {
@@ -108,7 +116,7 @@ export function App({ store }: { store: Store }) {
   const admin = (session.isAdmin && store.admin) || null
   const app: AppState = {
     admin,
-    store, session, data, graph, me: has(me), setMe, change, notify: setNotice,
+    store, session, data, graph, me: has(me), suggestions, setMe, change, notify: setNotice,
     confirm: (text, yes = t.delete) => new Promise((answer) => setQuestion({ text, yes, answer })),
     editChavruta: setDraft, editPerson: setEditing, mergeInto: setMerging,
   }
@@ -125,7 +133,8 @@ export function App({ store }: { store: Store }) {
           {tab('people', to.people(), t.people)}
           {tab('path', to.path(has(me)), t.connection)}
         </nav>
-        <button className="primary add" onClick={() => setDraft({ withPerson: has(me) })}>{t.add}</button>
+        <SearchButton />
+        <button className="primary add" onClick={() => setDraft({ withPerson: has(me) })} aria-label={t.add}><span className="wide">{t.add}</span><span className="short">{t.addShort}</span></button>
         <Menu app={app} />
       </header>
 
@@ -151,6 +160,8 @@ export function App({ store }: { store: Store }) {
         <main><HistoryView admin={admin} /></main>
       ) : route.view === 'members' && admin ? (
         <main><MembersView admin={admin} /></main>
+      ) : route.view === 'suggestions' && admin ? (
+        <main><SuggestionsView admin={admin} /></main>
       ) : route.view === 'path' ? (
         <main><PathView a={route.a} b={route.b} /></main>
       ) : (
@@ -182,6 +193,7 @@ function Question({ text, yes, answer, onDone }: { text: string; yes: string; an
 
 function Menu({ app }: { app: AppState }) {
   const { store, data, session } = app
+  const waiting = app.admin ? app.suggestions.length : 0
   const details = useRef<HTMLDetailsElement>(null)
   const file = useRef<HTMLInputElement>(null)
   const run = (action: () => void) => () => {
@@ -233,13 +245,16 @@ function Menu({ app }: { app: AppState }) {
     <details className="menu" ref={details} onBlur={(e) => {
       if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.open = false
     }}>
-      <summary aria-label={t.menu} title={t.menu}><span aria-hidden="true">⋯</span></summary>
+      <summary aria-label={waiting ? `${t.menu}, ${t.suggestionsN(waiting)}` : t.menu} title={t.menu}>
+        <span aria-hidden="true">⋯</span>{waiting > 0 && <span className="badge" aria-hidden="true">{waiting}</span>}
+      </summary>
       <div className="menu-items">
         {store.kind === 'device' && <p className="muted">{t.onDevice}</p>}
         {store.kind === 'demo' ? <p>{t.demoMenu}</p> : (
           <>
             <button onClick={run(exportFile)}>{t.export}</button>
             {(store.kind === 'device' || app.admin) && <button onClick={run(() => file.current!.click())}>{t.import}</button>}
+            {app.admin && store.corrections && <button onClick={run(() => go(to.suggestions()))}>{waiting ? t.suggestionsN(waiting) : t.suggestions}</button>}
             {app.admin && <button onClick={run(() => go(to.history()))}>{t.history}</button>}
             {app.admin && <button onClick={run(() => go(to.members()))}>{t.members}</button>}
           </>

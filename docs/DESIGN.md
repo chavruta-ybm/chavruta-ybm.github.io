@@ -41,6 +41,6 @@ When a tree would spread too far to look at, people are packed into full circles
 where you are (the person in the middle, the open tab). The site's own fonts, Kedem and Almoni, look
 commercial and were not copied; everything is set in Assistant.
 
-**Open editing.** Everyone who joined can add and correct, so the tree fills up without anyone having to
-approve entries. Admins have the history, undo, and merging of double entries. To require approval
+**Open editing.** Everyone who joined can add people, and add and correct chavrutas, so the tree fills up without
+anyone having to approve entries. The details of a person are theirs: others suggest, and an admin approves. Admins have the history, undo, and merging of double entries. To require approval
 instead, tighten the `add` and `edit` policies in a new migration.
