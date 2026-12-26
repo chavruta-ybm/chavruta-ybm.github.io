@@ -18,10 +18,9 @@ export function PathView({ a, b }: { a: string | null; b: string | null }) {
   /** "משה הוא סבא של אבי", or "אח של סבא של אבי" when no one name fits. Told about the other one when one of them is you. */
   function kinship(chain: string[]): string {
     const back = [...chain].reverse()
-    const ways = (back[0] === me ? [back, chain] : [chain, back]).map((way) => ({ way, names: kinNames(way, graph, kinText) }))
+    const ways = (back[0] === me ? [back, chain] : [chain, back]).map((way) => ({ way, names: kinNames(way, graph, kinText, t.kinUnknown) }))
     // One name is better, even if only the other way has it: a נכדוד has no name for the other one.
     const { way, names } = ways.find((w) => w.names.length === 1) ?? ways[0]!
-    if (names.length === 0) return t.kinUnknown
     const [of, who] = [way[0]!, way[way.length - 1]!]
     const kin = t.kinOfKin([...names].reverse())
     const name = (id: string) => fullName(graph.people.get(id)!)

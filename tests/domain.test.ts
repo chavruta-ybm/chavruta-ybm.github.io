@@ -282,13 +282,15 @@ describe('kinship', () => {
         people: ids.map((id, i) => ({ ...person(id), machzor: machzorim[i]! })),
         chavrutot: ids.slice(1).map((id, i) => pair(ids[i]!, id, 5780)),
       })
-      return kinNames(ids, g, kinText)
+      return kinNames(ids, g, kinText, 'חברותא')
     }
     expect(names([50, 48, 48, 45, 40, 40])).toEqual(['דוד', 'סבא', 'אח'])
     expect(names([50, 55, 45])).toEqual(['בן', 'אבא'])
     expect(names([50, 48, 45])).toEqual(['סבא'])
     expect(names([50, 50, 52, 54])).toEqual(['אחיין', 'בן']) // not אח, נכד: the longer name first
     expect(names([50, 48, 46, 44, 42, 40])).toEqual(['סבא רבה־רבה', 'אבא'])
-    expect(names([50, 48, null, 40])).toEqual([])
+    expect(names([50, 48, null, 40])).toEqual(['אבא', 'חברותא', 'חברותא']) // a missing machzor: they learned, and no more is known
+    expect(names([50, 48, 45, null])).toEqual(['סבא', 'חברותא'])
+    expect(names([50, null])).toEqual(['חברותא'])
   })
 })
