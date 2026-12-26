@@ -3,6 +3,7 @@ import { fullName } from '../domain/search'
 import { useApp } from './context'
 import { detailsText } from './period'
 import { to } from './router'
+import { Icon } from './Icon'
 import { t } from './text'
 
 const time = new Intl.DateTimeFormat('he', { dateStyle: 'short', timeStyle: 'short' })
@@ -26,9 +27,9 @@ export function SuggestionsView({ admin }: { admin: AdminTools }) {
               <p>{t.proposed} <strong>{detailsText(s.person)}</strong></p>
               <div className="actions">
                 <button className="primary" aria-label={`${t.approve}: ${fullName(s.person)}`}
-                  onClick={() => void app.change(() => admin.approve(s, current), t.approveFailed)}>{t.approve}</button>
+                  onClick={() => void app.change(() => admin.approve(s, current), t.approveFailed)}><Icon name="check" />{t.approve}</button>
                 <button aria-label={`${t.reject}: ${fullName(s.person)}`}
-                  onClick={() => void app.change(() => store.corrections!.dismiss(s.id), t.dismissFailed)}>{t.reject}</button>
+                  onClick={() => void app.change(() => store.corrections!.dismiss(s.id), t.dismissFailed)}><Icon name="close" />{t.reject}</button>
               </div>
             </li>
           )

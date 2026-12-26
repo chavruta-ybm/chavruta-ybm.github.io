@@ -3,6 +3,7 @@ import { sameName } from '../domain/search'
 import type { Person } from '../domain/types'
 import { useApp } from './context'
 import { save, SideField, tidy, type Side } from './forms'
+import { Icon } from './Icon'
 import { t } from './text'
 
 /** The one person called what the Google account is called. Two namesakes are nobody's guess. */
@@ -40,7 +41,7 @@ export function WhoAmI({ onSkip }: { onSkip(): void }) {
         <SideField label={t.myName} side={side} onChange={(s) => { setSide(s); setProblem('') }} />
         {problem && <p className="error" role="alert">{problem}</p>}
         <div className="actions">
-          <button className="primary" disabled={busy}>{t.me}</button>
+          <button className="primary" disabled={busy}><Icon name="check" />{t.me}</button>
           <button type="button" className="quiet" onClick={onSkip}>{t.notNow}</button>
         </div>
       </form>

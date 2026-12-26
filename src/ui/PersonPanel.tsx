@@ -6,6 +6,7 @@ import { useApp } from './context'
 import { save } from './forms'
 import { ageText, detailsText, whenText } from './period'
 import { go, to } from './router'
+import { Icon } from './Icon'
 import { t } from './text'
 
 export function PersonPanel({ person }: { person: Person }) {
@@ -36,17 +37,17 @@ export function PersonPanel({ person }: { person: Person }) {
       </header>
 
       <div className="actions">
-        <button className="primary" onClick={() => app.editChavruta({ withPerson: person.id })}>{t.add}</button>
-        {me && !isMe && <button onClick={() => go(to.path(me, person.id))}>{t.howConnected}</button>}
-        {!me && <button onClick={() => app.setMe(person.id)}>{t.me}</button>}
-        {isMe && direct && <button onClick={() => app.editPerson(person)}>{t.editMine}</button>}
+        <button className="primary" onClick={() => app.editChavruta({ withPerson: person.id })}><Icon name="add" />{t.add}</button>
+        {me && !isMe && <button onClick={() => go(to.path(me, person.id))}><Icon name="link" />{t.howConnected}</button>}
+        {!me && <button onClick={() => app.setMe(person.id)}><Icon name="check" />{t.me}</button>}
+        {isMe && direct && <button onClick={() => app.editPerson(person)}><Icon name="edit" />{t.editMine}</button>}
         {isMe && <button className="quiet" onClick={() => app.setMe(null)}>{t.notMe}</button>}
       </div>
 
       {mySuggestion && (
         <p className="hint">
           {t.waitingFor} {detailsText(mySuggestion.person)}{' '}
-          <button className="quiet" onClick={() => void app.change(() => app.store.corrections!.dismiss(mySuggestion.id), t.dismissFailed)}>{t.takeBack}</button>
+          <button className="quiet" onClick={() => void app.change(() => app.store.corrections!.dismiss(mySuggestion.id), t.dismissFailed)}><Icon name="close" />{t.takeBack}</button>
         </p>
       )}
 
@@ -63,11 +64,11 @@ export function PersonPanel({ person }: { person: Person }) {
                   {c.unverified && <span className="unverified">{t.unverified}</span>}
                 </span>
                 {c.unverified && mine(c) && (
-                  <button className="verify" onClick={() => void verify(c)} aria-label={`${t.verify}: ${fullName(other)}, ${whenText(c)}`}>{t.verify}</button>
+                  <button className="verify" onClick={() => void verify(c)} aria-label={`${t.verify}: ${fullName(other)}, ${whenText(c)}`}><Icon name="check" />{t.verify}</button>
                 )}
                 <button className="quiet" onClick={() => app.editChavruta({ existing: c })}
                   aria-label={`${t.edit}: ${fullName(other)}, ${whenText(c)}`}>
-                  {t.edit}
+                  <Icon name="edit" />{t.edit}
                 </button>
               </div>
             ))}
@@ -76,8 +77,8 @@ export function PersonPanel({ person }: { person: Person }) {
       </ul>
 
       <footer>
-        {!(isMe && direct) && <button className="quiet" onClick={() => app.editPerson(person)}>{direct ? t.editPerson : t.suggestEdit}</button>}
-        {app.admin && <button className="quiet" onClick={() => app.mergeInto(person)}>{t.mergeOpen}</button>}
+        {!(isMe && direct) && <button className="quiet" onClick={() => app.editPerson(person)}><Icon name="edit" />{direct ? t.editPerson : t.suggestEdit}</button>}
+        {app.admin && <button className="quiet" onClick={() => app.mergeInto(person)}><Icon name="merge" />{t.mergeOpen}</button>}
         {canDelete(app.session, person) && (
           <button className="quiet" onClick={async () => {
             if (neighbors.length) return app.notify(t.cannotDeletePerson)
@@ -86,7 +87,7 @@ export function PersonPanel({ person }: { person: Person }) {
               if (isMe) app.setMe(null)
               go(to.people())
             }
-          }}>{t.delete}</button>
+          }}><Icon name="delete" />{t.delete}</button>
         )}
       </footer>
     </aside>

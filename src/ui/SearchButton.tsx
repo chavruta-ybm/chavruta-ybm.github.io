@@ -4,6 +4,7 @@ import { compareNames, fullName, matchesName } from '../domain/search'
 import { useApp } from './context'
 import { Dialog } from './Dialog'
 import { go, to } from './router'
+import { Icon } from './Icon'
 import { t } from './text'
 
 const SHOWN = 20
@@ -14,9 +15,7 @@ export function SearchButton() {
   return (
     <>
       <button className="search-open" aria-label={t.searchPeople} title={t.searchPeople} onClick={() => setOpen(true)}>
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
-          <circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5 21 21" />
-        </svg>
+        <Icon name="search" />
       </button>
       {open && <Search onClose={() => setOpen(false)} />}
     </>

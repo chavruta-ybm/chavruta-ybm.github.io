@@ -4,6 +4,7 @@ import { fullName } from '../domain/search'
 import type { Chavruta, Person } from '../domain/types'
 import { useApp } from './context'
 import { detailsText, whenText } from './period'
+import { Icon } from './Icon'
 import { t } from './text'
 
 const FIRST = 100
@@ -83,7 +84,7 @@ export function HistoryView({ admin }: { admin: AdminTools }) {
           <li key={group[0]!.id}>
             <p className="muted">{time.format(new Date(group[0]!.at))} · <bdi>{group[0]!.by ?? t.unknownMember}</bdi></p>
             <p><strong>{t.together(group.length)}</strong> {summary(group)}</p>
-            {group[0]!.by && <div className="actions"><button className="quiet" onClick={() => void undoFrom(group.at(-1)!)}>{t.undoBatch}</button></div>}
+            {group[0]!.by && <div className="actions"><button className="quiet" onClick={() => void undoFrom(group.at(-1)!)}><Icon name="undo" />{t.undoBatch}</button></div>}
           </li>
         ) : group.map((c) => (
           <li key={c.id}>
@@ -91,8 +92,8 @@ export function HistoryView({ admin }: { admin: AdminTools }) {
             <p><strong>{t.actions[c.action]}</strong> {describe((c.after ?? c.before)!)}</p>
             {c.before && c.after && <p className="muted">{t.wasBefore} {describe(c.before)}</p>}
             <div className="actions">
-              <button onClick={() => void undo(c)} aria-label={`${t.undo}: ${describe((c.after ?? c.before)!)}`}>{t.undo}</button>
-              {c.by && <button className="quiet" onClick={() => void undoFrom(c)}>{t.undoFrom}</button>}
+              <button onClick={() => void undo(c)} aria-label={`${t.undo}: ${describe((c.after ?? c.before)!)}`}><Icon name="undo" />{t.undo}</button>
+              {c.by && <button className="quiet" onClick={() => void undoFrom(c)}><Icon name="undo" />{t.undoFrom}</button>}
             </div>
           </li>
         )))}

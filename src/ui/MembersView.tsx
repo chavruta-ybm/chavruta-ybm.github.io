@@ -3,6 +3,7 @@ import { inviteLink } from '../data/invite'
 import { ROLES, type AdminTools, type Member } from '../data/store'
 import { fullName, normalize } from '../domain/search'
 import { useApp } from './context'
+import { Icon } from './Icon'
 import { t } from './text'
 
 const day = new Intl.DateTimeFormat('he', { dateStyle: 'short' })
@@ -58,8 +59,8 @@ export function MembersView({ admin }: { admin: AdminTools }) {
         <div className="actions">
           {code && <button className="primary" onClick={() => {
             navigator.clipboard.writeText(inviteLink(code)).then(() => setCopied(true), () => app.notify(t.copyFailed))
-          }}>{copied ? t.copied : t.copy}</button>}
-          <button onClick={() => void replaceLink()}>{t.newLink}</button>
+          }}><Icon name={copied ? 'check' : 'copy'} />{copied ? t.copied : t.copy}</button>}
+          <button onClick={() => void replaceLink()}><Icon name="refresh" />{t.newLink}</button>
         </div>
       </div>
 
@@ -76,7 +77,7 @@ export function MembersView({ admin }: { admin: AdminTools }) {
               <strong>{nameOf(m)}</strong>
               {m.name && m.email && <p className="muted"><bdi>{m.email}</bdi></p>}
               <p className="muted">{t.joined(day.format(new Date(m.joinedAt)))}</p>
-              {person && <p className="muted">{t.linkedTo(fullName(person))} <button className="quiet" onClick={() => void unlink(m, fullName(person))}>{t.unlink}</button></p>}
+              {person && <p className="muted">{t.linkedTo(fullName(person))} <button className="quiet" onClick={() => void unlink(m, fullName(person))}><Icon name="unlink" />{t.unlink}</button></p>}
             </div>
             {m.id === me ? <span className="muted">{t.roles[m.role]} ({t.you})</span> : (
               <select value={m.role} aria-label={t.roleOf(nameOf(m))} onChange={(e) => void setRole(m, e.target.value as Member['role'])}>

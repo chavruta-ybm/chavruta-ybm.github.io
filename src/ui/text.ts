@@ -6,7 +6,7 @@ import type { Seder } from '../domain/types'
 /** Every visible string, in one place. */
 export const t = {
   appName: 'עץ החברותות', yeshiva: 'ישיבת ברכת משה', town: 'מעלה אדומים',
-  tree: 'העץ', people: 'אנשים', connection: 'מה הקשר?', add: 'הוספת חברותא', addShort: '+ חברותא', menu: 'תפריט',
+  tree: 'העץ', people: 'אנשים', connection: 'מה הקשר?', add: 'הוספת חברותא', addShort: 'חברותא', menu: 'תפריט',
   loading: 'טוען…', loadFailed: 'לא הצלחנו לטעון את העץ.', retry: 'לנסות שוב',
   saveFailed: 'השמירה לא הצליחה. שום דבר לא אבד, אפשר לנסות שוב.',
   deleteFailed: 'המחיקה לא הצליחה.',

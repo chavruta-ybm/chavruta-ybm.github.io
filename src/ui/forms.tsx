@@ -9,6 +9,7 @@ import { Dialog } from './Dialog'
 import { ageText } from './period'
 import { PersonPicker } from './PersonPicker'
 import { go, to } from './router'
+import { Icon } from './Icon'
 import { t } from './text'
 
 /** Saves, and returns what to tell the user if it did not work. */
@@ -200,7 +201,7 @@ export function ChavrutaForm({ draft, onClose }: { draft: ChavrutaDraft; onClose
             <button type="button" className="quiet danger" onClick={async () => {
               if (!(await app.confirm(t.confirmDeleteChavruta))) return
               if (await app.change(() => app.store.deleteChavruta(existing.id), t.deleteFailed)) onClose()
-            }}>{t.delete}</button>
+            }}><Icon name="delete" />{t.delete}</button>
           )}
         </div>
       </form>
@@ -247,7 +248,7 @@ export function PersonForm({ person, onClose }: { person: Person; onClose(): voi
         <PersonFields person={value} onChange={setValue} />
         {problem && <p className="error" role="alert">{problem}</p>}
         <div className="dialog-actions">
-          <button className="primary" disabled={busy}>{busy ? t.saving : direct ? t.save : t.sendSuggestion}</button>
+          <button className="primary" disabled={busy}>{!direct && <Icon name="send" />}{busy ? t.saving : direct ? t.save : t.sendSuggestion}</button>
           <button type="button" onClick={onClose}>{t.cancel}</button>
         </div>
       </form>
@@ -279,7 +280,7 @@ export function MergeForm({ person, onClose }: { person: Person; onClose(): void
         <p className="hint">{t.mergeExplain(fullName(person), extra ? fullName(extra) : null)}</p>
         {problem && <p className="error" role="alert">{problem}</p>}
         <div className="dialog-actions">
-          <button className="primary" disabled={busy}>{busy ? t.saving : t.merge}</button>
+          <button className="primary" disabled={busy}><Icon name="merge" />{busy ? t.saving : t.merge}</button>
           <button type="button" onClick={onClose}>{t.cancel}</button>
         </div>
       </form>

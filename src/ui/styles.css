@@ -52,6 +52,7 @@ button {
   min-height: 40px; padding: 6px 14px; border-radius: var(--radius); border: 1px solid var(--line);
   background: var(--surface); font-weight: 600; cursor: pointer; white-space: nowrap;
 }
+.glyph { width: 1.15em; height: 1.15em; margin-inline-end: 6px; vertical-align: -0.22em; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 button:hover { border-color: var(--branch); }
 button:disabled { opacity: 0.6; cursor: default; }
 button.primary { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
@@ -82,6 +83,7 @@ input[type='checkbox'] { width: 18px; height: 18px; accent-color: var(--primary)
 .top .add { background: var(--gold); border-color: var(--gold); color: var(--on-gold); }
 .top .short { display: none; }
 .top .search-open { display: grid; place-items: center; width: 40px; padding: 0; border-color: transparent; background: none; }
+.search-open .glyph { width: 24px; height: 24px; margin: 0; }
 .top .search-open:hover { background: var(--bg); }
 .menu { position: relative; }
 .menu summary { position: relative; }

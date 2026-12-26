@@ -22,6 +22,7 @@ import { SuggestionsView } from './SuggestionsView'
 import { go, to, useRoute } from './router'
 import { TreeView } from './TreeView'
 import { WhoAmI } from './WhoAmI'
+import { Icon } from './Icon'
 import { t } from './text'
 
 /** Kept instead of a person's id by whoever would rather not say who they are. */
@@ -134,7 +135,7 @@ export function App({ store }: { store: Store }) {
           {tab('path', to.path(has(me)), t.connection)}
         </nav>
         <SearchButton />
-        <button className="primary add" onClick={() => setDraft({ withPerson: has(me) })} aria-label={t.add}><span className="wide">{t.add}</span><span className="short">{t.addShort}</span></button>
+        <button className="primary add" onClick={() => setDraft({ withPerson: has(me) })} aria-label={t.add}><Icon name="add" /><span className="wide">{t.add}</span><span className="short">{t.addShort}</span></button>
         <Menu app={app} />
       </header>
 
@@ -148,7 +149,7 @@ export function App({ store }: { store: Store }) {
           <h2>{t.emptyTitle}</h2>
           <p>{t.emptyText}</p>
           <div className="actions">
-            <button className="primary" onClick={() => setDraft({ withPerson: null })}>{t.addFirst}</button>
+            <button className="primary" onClick={() => setDraft({ withPerson: null })}><Icon name="add" />{t.addFirst}</button>
             {store.kind === 'device' && <button onClick={() => change(() => store.save(sampleData()), t.saveFailed)}>{t.loadSample}</button>}
           </div>
         </main>
@@ -184,7 +185,7 @@ function Question({ text, yes, answer, onDone }: { text: string; yes: string; an
   return (
     <Dialog title={text} onClose={reply(false)}>
       <div className="dialog-actions question">
-        <button className={yes === t.verifyYes ? 'primary' : 'danger'} onClick={reply(true)}>{yes}</button>
+        <button className={yes === t.verifyYes ? 'primary' : 'danger'} onClick={reply(true)}>{yes === t.delete && <Icon name="delete" />}{yes === t.verifyYes && <Icon name="check" />}{yes}</button>
         <button onClick={reply(false)}>{t.cancel}</button>
       </div>
     </Dialog>
@@ -252,24 +253,24 @@ function Menu({ app }: { app: AppState }) {
         {store.kind === 'device' && <p className="muted">{t.onDevice}</p>}
         {store.kind === 'demo' ? <p>{t.demoMenu}</p> : (
           <>
-            <button onClick={run(exportFile)}>{t.export}</button>
-            {(store.kind === 'device' || app.admin) && <button onClick={run(() => file.current!.click())}>{t.import}</button>}
-            {app.admin && store.corrections && <button onClick={run(() => go(to.suggestions()))}>{waiting ? t.suggestionsN(waiting) : t.suggestions}</button>}
-            {app.admin && <button onClick={run(() => go(to.history()))}>{t.history}</button>}
-            {app.admin && <button onClick={run(() => go(to.members()))}>{t.members}</button>}
+            <button onClick={run(exportFile)}><Icon name="download" />{t.export}</button>
+            {(store.kind === 'device' || app.admin) && <button onClick={run(() => file.current!.click())}><Icon name="upload" />{t.import}</button>}
+            {app.admin && store.corrections && <button onClick={run(() => go(to.suggestions()))}><Icon name="edit" />{waiting ? t.suggestionsN(waiting) : t.suggestions}</button>}
+            {app.admin && <button onClick={run(() => go(to.history()))}><Icon name="history" />{t.history}</button>}
+            {app.admin && <button onClick={run(() => go(to.members()))}><Icon name="members" />{t.members}</button>}
           </>
         )}
-        {store.kind === 'device' && data.people.length > 0 && <button className="danger" onClick={run(clear)}>{t.clear}</button>}
+        {store.kind === 'device' && data.people.length > 0 && <button className="danger" onClick={run(clear)}><Icon name="delete" />{t.clear}</button>}
         {store.kind === 'shared' && (
           <button onClick={run(() => { app.setMe(null); go(to.tree()) })}>
-            {app.me ? t.switchMe(fullName(app.graph.people.get(app.me)!)) : t.whoAmI}
+            <Icon name="person" />{app.me ? t.switchMe(fullName(app.graph.people.get(app.me)!)) : t.whoAmI}
           </button>
         )}
         {store.kind === 'shared' && session.status === 'ready' && (
           <button onClick={run(() => void app.change(async () => {
             await store.signOut()
             app.setMe(null) // the next one to sign in on this device may be somebody else
-          }))}>{t.signOut} ({session.email})</button>
+          }))}><Icon name="signOut" />{t.signOut} ({session.email})</button>
         )}
       </div>
       <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => void importFile(e.currentTarget)} />

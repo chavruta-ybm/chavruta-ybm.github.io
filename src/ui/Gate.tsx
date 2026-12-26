@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { codeFrom } from '../data/invite'
 import type { Session, Store } from '../data/store'
 import { Brand } from './Brand'
+import { Icon } from './Icon'
 import { t } from './text'
 
 /** Shared mode only: sign in, then join. An invite link joins by itself; the form is for whoever came without one. */
@@ -15,7 +16,7 @@ export function Gate({ store, session, onDone }: { store: Store; session: Sessio
     action().catch((e) => { console.error(e); setProblem(failure) })
   }
   const signOut = (
-    <button type="button" className="quiet" onClick={() => attempt(async () => { await store.signOut(); onDone() }, t.signInFailed)}>{t.signOut}</button>
+    <button type="button" className="quiet" onClick={() => attempt(async () => { await store.signOut(); onDone() }, t.signInFailed)}><Icon name="signOut" />{t.signOut}</button>
   )
   return (
     <main className="welcome">
