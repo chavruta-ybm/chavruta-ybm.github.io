@@ -1,5 +1,6 @@
+import { useMemo } from 'react'
 import { canDelete, editsNow } from '../data/store'
-import { neighborsOf } from '../domain/graph'
+import { distanceCounts, neighborsOf } from '../domain/graph'
 import { fullName } from '../domain/search'
 import type { Chavruta, Person } from '../domain/types'
 import { useApp } from './context'
@@ -13,6 +14,7 @@ export function PersonPanel({ person, folded, onFold }: { person: Person; folded
   const app = useApp()
   const { graph, me } = app
   const neighbors = neighborsOf(graph, person.id)
+  const distances = useMemo(() => distanceCounts(graph, person.id), [graph, person.id])
   const isMe = me === person.id
   const direct = editsNow(app.store, app.session, me, person.id)
   const mySuggestion = !app.admin && app.suggestions.find((s) => s.person.id === person.id)
@@ -31,8 +33,8 @@ export function PersonPanel({ person, folded, onFold }: { person: Person; folded
     <aside className={folded ? 'panel folded' : 'panel'}>
       <header>
         <h2>{fullName(person)}</h2>
-        <button className="fold" aria-expanded={!folded} onClick={() => onFold(!folded)}>
-          <Icon name={folded ? 'up' : 'down'} />{folded ? t.unfold : t.fold}
+        <button className="fold" aria-label={folded ? t.unfold : t.fold} title={folded ? t.unfold : t.fold} onClick={() => onFold(!folded)}>
+          <Icon name={folded ? 'up' : 'close'} />
         </button>
         <p className="muted">
           {[isMe && t.isMe, person.machzor && t.machzorN(person.machzor), t.count(neighbors.length)].filter(Boolean).join(' · ')}
@@ -52,6 +54,22 @@ export function PersonPanel({ person, folded, onFold }: { person: Person; folded
           {t.waitingFor} {detailsText(mySuggestion.person)}{' '}
           <button className="quiet" onClick={() => void app.change(() => app.store.corrections!.dismiss(mySuggestion.id), t.dismissFailed)}><Icon name="close" />{t.takeBack}</button>
         </p>
+      )}
+
+      {distances.length > 0 && (
+        <details className="distances">
+          <summary>{t.connectedTo(distances.reduce((a, b) => a + b), isMe)}</summary>
+          <dl>
+            {distances.map((n, i) => (
+              <div key={i}>
+                <dt>{t.through(i)}</dt>
+                <dd><span className="bar" style={{ width: `${(n / Math.max(...distances)) * 100}%` }} /></dd>
+                <dd>{n}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="muted">{t.distancesNote}</p>
+        </details>
       )}
 
       <ul className="chavrutot">

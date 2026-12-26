@@ -103,6 +103,14 @@ export function treeFrom(graph: Graph, rootId: string, maxDepth: number): Tree {
   return { root, nodes, crossLinks, hiddenCount }
 }
 
+/** How many people are at each distance: [their chavrutas, through one person, through two, …]. */
+export function distanceCounts(graph: Graph, rootId: string): number[] {
+  const counts: number[] = []
+  for (const { depth } of treeFrom(graph, rootId, Infinity).nodes.values())
+    if (depth > 0) counts[depth - 1] = (counts[depth - 1] ?? 0) + 1
+  return counts
+}
+
 /** Shortest chain of chavrutas from one person to another, both included. Empty if none. */
 export function shortestPath(graph: Graph, from: string, to: string): string[] {
   if (!graph.people.has(from) || !graph.people.has(to)) return []

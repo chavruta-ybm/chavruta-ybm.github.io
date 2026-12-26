@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { fromBackup, readFile, toBackup } from '../src/data/backup'
 import { onlyNew } from '../src/domain/additions'
 import { sampleData } from '../src/data/sample'
-import { buildGraph, chavrutaProblem, neighborsOf, shortestPath, treeFrom } from '../src/domain/graph'
+import { buildGraph, chavrutaProblem, distanceCounts, neighborsOf, shortestPath, treeFrom } from '../src/domain/graph'
 import { currentHebrewYear, formatYears, gematria, hebrewYear, parseNumeral } from '../src/domain/hebrew'
 import { layoutTree, NODE_H, NODE_W, packedLayout, radialLayout } from '../src/domain/layout'
 import { matchesName, sameName } from '../src/domain/search'
@@ -57,6 +57,10 @@ describe('graph', () => {
     const t = treeFrom(buildGraph(data), 'a', 9)
     expect([...t.nodes.keys()].sort()).toEqual(['a', 'b', 'c', 'd'])
     expect(t.crossLinks).toEqual([['b', 'c']])
+  })
+  test('how many people at each distance, each at the shortest one', () => {
+    const g = buildGraph(web('abcdef', pair('a', 'b', 5780), pair('a', 'b', 5785), pair('a', 'c', 5781), pair('b', 'c', 5782), pair('c', 'd', 5784), pair('d', 'f', 5784)))
+    expect(['a', 'f', 'e'].map((id) => distanceCounts(g, id))).toEqual([[2, 1, 1], [1, 1, 2], []])
   })
   test('people past the depth limit are counted', () => {
     const t = treeFrom(buildGraph(data), 'a', 1)

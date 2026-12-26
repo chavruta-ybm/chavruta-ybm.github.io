@@ -148,6 +148,13 @@ main { flex: 1; min-height: 0; overflow: auto; }
 .panel { grid-column: 1; grid-row: 1; overflow: auto; padding: 22px 20px; display: flex; flex-direction: column; gap: 16px; background: var(--surface); border-inline-end: 1px solid var(--line); }
 .panel h2 { font-size: 1.7rem; }
 .panel .fold { display: none; }
+.distances { padding: 8px 12px; background: var(--bg); border-radius: var(--radius); }
+.distances summary { cursor: pointer; font-weight: 700; }
+.distances dl { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 10px; align-items: center; margin: 8px 0; }
+.distances dl > div { display: contents; }
+.distances dd { margin: 0; font-weight: 700; }
+.distances .bar { display: block; height: 10px; min-width: 3px; border-radius: 3px; background: var(--teal); }
+.distances .muted { font-size: 0.9rem; }
 .chavrutot li { padding: 10px 0; border-top: 1px solid var(--line); }
 .chavrutot a { font-weight: 700; text-decoration: none; }
 .chavrutot a:hover { text-decoration: underline; }
@@ -235,9 +242,11 @@ legend { font-weight: 700; padding: 0 6px; }
   .panel h2 { font-size: 1.4rem; }
   .panel header { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 8px; }
   .panel header p { grid-column: 1 / -1; grid-row: 2; }
-  .panel .fold { display: block; padding-inline: 10px; }
+  .panel .fold { display: grid; place-items: center; width: 40px; padding: 0; border-color: transparent; background: none; }
+  .fold .glyph { width: 22px; height: 22px; margin: 0; }
   .explore:has(.folded) { grid-template-rows: minmax(0, 1fr) auto; }
-  .panel.folded { padding-block: 5px; }
+  .panel.folded { position: relative; padding-block: 5px; }
+  .folded .fold::after { content: ''; position: absolute; inset: 0; } /* the whole strip opens it */
   .folded h2 { font-size: 1.1rem; }
   .folded > :not(header), .folded header p { display: none; }
   .tree-controls { padding: 6px 12px; }
