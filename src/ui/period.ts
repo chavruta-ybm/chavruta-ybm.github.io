@@ -25,6 +25,11 @@ export function kinText(kin: Kin | undefined): string {
   return (kin && t.kin[kin.join('-')]) ?? ''
 }
 
+/** Whoever has a name, by the name: the grandsons together, and so on. In the order of `t.kins`, only those that there are. */
+export function byKin(kin: Map<string, Kin>): { name: string; ids: string[] }[] {
+  return t.kins.map(([key, name]) => ({ name, ids: [...kin].filter(([, k]) => k.join('-') === key).map(([id]) => id) })).filter((g) => g.ids.length > 0)
+}
+
 export const isNamed = (kin: Kin): boolean => kinText(kin) !== ''
 
 /** "אח של סבא של דוד", from the nearest first. */

@@ -1,17 +1,52 @@
 import { useMemo, useState } from 'react'
 import { canDelete, editsNow } from '../data/store'
 import { neighborsOf, peopleByDistance } from '../domain/graph'
-import { kinOf } from '../domain/kinship'
+import { kinOf, type Kin } from '../domain/kinship'
 import { fullName } from '../domain/search'
 import type { Chavruta, Person } from '../domain/types'
 import { useApp } from './context'
 import { AddedBy } from './AddedBy'
 import { ReportButton } from './ReportButton'
 import { save } from './forms'
-import { ageText, detailsText, isNamed, kinText, whenText } from './period'
+import { ageText, byKin, detailsText, isNamed, kinText, whenText } from './period'
 import { go, to } from './router'
 import { Icon } from './Icon'
 import { t } from './text'
+
+/** How many there are of each kind; a press on a line lists their names. */
+function Counts({ title, rows, note, kin }: { title: string; rows: { name: string; ids: string[] }[]; note: string; kin?: Map<string, Kin> }) {
+  const { graph } = useApp()
+  const [shown, setShown] = useState<string | null>(null)
+  const most = Math.max(...rows.map((r) => r.ids.length))
+  return (
+    <details className="distances">
+      <summary>{title}</summary>
+      <ul>
+        {rows.map(({ name, ids }) => (
+          <li key={name}>
+            <button className="ring-row" aria-expanded={shown === name} onClick={() => setShown(shown === name ? null : name)}>
+              <span>{name}</span>
+              <span className="bar-room"><span className="bar" style={{ width: `${(ids.length / most) * 100}%` }} /></span>
+              <b>{ids.length}</b>
+              <Icon name={shown === name ? 'up' : 'down'} />
+            </button>
+            {shown === name && (
+              <ul className="ring-people">
+                {ids.map((id) => graph.people.get(id)!).sort((a, b) => fullName(a).localeCompare(fullName(b), 'he')).map((p) => (
+                  <li key={p.id}>
+                    <a href={to.tree(p.id)}>{fullName(p)}</a>
+                    {kinText(kin?.get(p.id)) && <span className="kin">{kinText(kin?.get(p.id))}</span>}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </li>
+        ))}
+      </ul>
+      <p className="muted">{note}</p>
+    </details>
+  )
+}
 
 export function PersonPanel({ person, folded, onFold }: { person: Person; folded: boolean; onFold(folded: boolean): void }) {
   const app = useApp()
@@ -19,8 +54,7 @@ export function PersonPanel({ person, folded, onFold }: { person: Person; folded
   const neighbors = neighborsOf(graph, person.id)
   const distances = useMemo(() => peopleByDistance(graph, person.id), [graph, person.id])
   const kin = useMemo(() => kinOf(graph, person.id, isNamed), [graph, person.id])
-  const [ring, setRing] = useState<{ around: string; n: number } | null>(null) // whose names are listed
-  const shownRing = ring?.around === person.id ? ring.n : -1
+  const family = useMemo(() => byKin(kin), [kin])
   const isMe = me === person.id
   const direct = editsNow(app.store, app.session, me, person.id)
   const mySuggestion = !app.admin && app.suggestions.find((s) => s.person.id === person.id)
@@ -67,33 +101,11 @@ export function PersonPanel({ person, folded, onFold }: { person: Person; folded
         </p>
       )}
 
+      {family.length > 0 && (
+        <Counts key={`family ${person.id}`} title={t.family(kin.size, isMe)} rows={family} note={t.familyNote} />
+      )}
       {distances.length > 0 && (
-        <details className="distances">
-          <summary>{t.connectedTo(distances.flat().length, isMe)}</summary>
-          <ul>
-            {distances.map((ids, i) => (
-              <li key={i}>
-                <button className="ring-row" aria-expanded={shownRing === i} onClick={() => setRing(shownRing === i ? null : { around: person.id, n: i })}>
-                  <span>{t.through(i)}</span>
-                  <span className="bar-room"><span className="bar" style={{ width: `${(ids.length / Math.max(...distances.map((d) => d.length))) * 100}%` }} /></span>
-                  <b>{ids.length}</b>
-                  <Icon name={shownRing === i ? 'up' : 'down'} />
-                </button>
-                {shownRing === i && (
-                  <ul className="ring-people">
-                    {ids.map((id) => graph.people.get(id)!).sort((a, b) => fullName(a).localeCompare(fullName(b), 'he')).map((p) => (
-                      <li key={p.id}>
-                        <a href={to.tree(p.id)}>{fullName(p)}</a>
-                        {kinText(kin.get(p.id)) && <span className="kin">{kinText(kin.get(p.id))}</span>}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </li>
-            ))}
-          </ul>
-          <p className="muted">{t.distancesNote}</p>
-        </details>
+        <Counts key={person.id} title={t.connectedTo(distances.flat().length, isMe)} rows={distances.map((ids, i) => ({ name: t.through(i), ids }))} note={t.distancesNote} kin={kin} />
       )}
 
       <ul className="chavrutot">

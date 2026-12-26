@@ -1,5 +1,5 @@
 import { statistics, timeline, top } from '../src/domain/statistics'
-import { isNamed, kinStepsText, kinText } from '../src/ui/period'
+import { byKin, isNamed, kinStepsText, kinText } from '../src/ui/period'
 import { kinAlong, kinOf, kinSteps } from '../src/domain/kinship'
 import { describe, expect, test } from 'vitest'
 import { fromBackup, readFile, toBackup } from '../src/data/backup'
@@ -12,6 +12,7 @@ import { matchesName, sameName, similarName } from '../src/domain/search'
 import type { Chavruta, Person, Seder, Snapshot } from '../src/domain/types'
 import { dayText, inBatches } from '../src/ui/HistoryView'
 import { ageText } from '../src/ui/period'
+import { t } from '../src/ui/text'
 import { guessMe } from '../src/ui/WhoAmI'
 
 const person = (id: string, extra: Partial<Person> = {}): Person => ({
@@ -418,6 +419,15 @@ describe('kinship', () => {
     }
     expect(both).toBeGreaterThan(300)
   })
+})
+
+test('the family by its names: everyone who has a name, once, and every name has its place', () => {
+  expect(t.kins.map(([key]) => key).sort()).toEqual(Object.keys(t.kin).sort())
+  const p = (id: string, machzor: number | null) => person(id, { machzor })
+  const g = buildGraph({ people: [p('me', 40), p('son', 45), p('g1', 50), p('g2', 51), p('father', 30), p('brother', 40), p('unknown', null)],
+    chavrutot: [pair('me', 'son'), pair('son', 'g1'), pair('son', 'g2'), pair('father', 'me'), pair('me', 'brother'), pair('me', 'unknown')] })
+  const kin = kinOf(g, 'me', isNamed)
+  expect(byKin(kin).map((x) => [x.name, x.ids.sort().join()])).toEqual([['אבות', 'father'], ['אחים', 'brother'], ['בנים', 'son'], ['נכדים', 'g1,g2']])
 })
 
 describe('statistics', () => {
