@@ -1,4 +1,4 @@
-import type { Chavruta, Person, Snapshot } from './types'
+import { SEDARIM, type Chavruta, type Person, type Snapshot, type Seder } from './types'
 
 export interface Neighbor {
   person: Person
@@ -103,12 +103,12 @@ export function treeFrom(graph: Graph, rootId: string, maxDepth: number): Tree {
   return { root, nodes, crossLinks, hiddenCount }
 }
 
-/** How many people are at each distance: [their chavrutas, through one person, through two, …]. */
-export function distanceCounts(graph: Graph, rootId: string): number[] {
-  const counts: number[] = []
-  for (const { depth } of treeFrom(graph, rootId, Infinity).nodes.values())
-    if (depth > 0) counts[depth - 1] = (counts[depth - 1] ?? 0) + 1
-  return counts
+/** Who is at each distance: [their chavrutas, through one person, through two, …]. */
+export function peopleByDistance(graph: Graph, rootId: string): string[][] {
+  const rings: string[][] = []
+  for (const { id, depth } of treeFrom(graph, rootId, Infinity).nodes.values())
+    if (depth > 0) (rings[depth - 1] ??= []).push(id)
+  return rings
 }
 
 /** Shortest chain of chavrutas from one person to another, both included. Empty if none. */
@@ -140,6 +140,18 @@ export function shortestPaths(graph: Graph, from: string, to: string, limit: num
   }
   walk(to, [])
   return paths
+}
+
+/**
+ * The rows for a form in which several sedarim were chosen: one row for each, or one with none. The
+ * row being edited stays the row of its own seder, or becomes the first one chosen if that was taken off.
+ */
+export function rowPerSeder(row: Chavruta, chosen: readonly Seder[], isNew: boolean, newId: () => string): Chavruta[] {
+  const sedarim = SEDARIM.filter((s) => chosen.includes(s))
+  const own = sedarim.find((s) => s === row.seder) ?? sedarim[0] ?? null
+  const others = sedarim.filter((s) => s !== own).map((seder): Chavruta =>
+    ({ ...row, id: newId(), seder, version: undefined, ...(!isNew && { unverified: false, createdBy: null }) }))
+  return [{ ...row, seder: own }, ...others]
 }
 
 export type ChavrutaProblem = 'samePerson' | 'halfYears' | 'yearOrder' | 'yearRange' | 'overlap'

@@ -49,7 +49,7 @@ in `.env.example` set, it runs in **shared mode** on Supabase: [docs/SETUP-SHARE
 5. **A machzor is stored as a number** and shown in letters. The form takes either (`parseNumeral`).
    **חברותא בוגרת / צעירה is never stored.** `ageText` works it out: the lower machzor is the older.
    Nothing is shown for the same machzor, a missing one, or a pair marked `sameShiur`, which means
-   "equals" whether or not they were in the same shiur. The form keeps that mark equal on all of a pair's rows. Two sedarim in the same years are two rows.
+   "equals" whether or not they were in the same shiur. The form keeps that mark equal on all of a pair's rows. Two sedarim in the same years are two rows; the form takes several at once and saves a row for each (`rowPerSeder`).
 6. **Permissions live in the database.** `canDelete` only decides whether to show a button. Change a
    rule in SQL first, with a test in `database.test.ts`.
 7. **Validation exists twice**, in `chavrutaProblem` and as SQL constraints. Change both.
@@ -69,7 +69,7 @@ in `.env.example` set, it runs in **shared mode** on Supabase: [docs/SETUP-SHARE
     cleared only by an admin, under חברים והרשאות. "זה אני" by itself is still only in the browser.
 13. **Family names** (`kinship.ts`, owner's decisions): a brother is an equal, so two sons of one father are brothers only in the same machzor;
     otherwise "בן אחר של אבא". A brother's father, brother and son are father, brother and nephew. A rabbi is a father to a student unless the machzorim
-    or the mark on the pair say otherwise. A badge is by all the years, also when one year is chosen, and by every chain that is as short. A link with a missing machzor is "חברותא". A test runs every chain of up to five and checks that both directions agree.
+    or the mark on the pair say otherwise. A badge is by all the years, also when one year is chosen, and by every chain that is as short; of several names, `kinRank` picks one, the same from both sides. A link with a missing machzor is "חברותא". A test runs every chain of up to five and checks that both directions agree.
 14. **Migrations are never edited once run.** Add a new numbered file. Tests run all of them in order.
 
 ## Admin tools

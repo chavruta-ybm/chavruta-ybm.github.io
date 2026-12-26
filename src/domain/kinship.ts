@@ -19,8 +19,11 @@ export type Kin = readonly [up: number, down: number]
  * On the way along a chain. `below` is who the last step up was from: the son through whom his
  * father is reached. `above` is who the steps down were from, the
  * last one last: the fathers through whom their sons are reached. A brother's father is not in it.
+ * `other`: another son of the father, who is no relative himself.
  */
-interface Place { kin: Kin; below: Person | null; above: readonly Person[] }
+interface Place { kin: Kin; below: Person | null; above: readonly Person[]; other?: boolean }
+
+const kinAt = (place: Place | undefined): Kin | undefined => (place?.other ? undefined : place?.kin)
 
 const start: Place = { kin: [0, 0], below: null, above: [] }
 
@@ -38,7 +41,8 @@ const sameLevel = (a: Person, b: Person) => familyStep(a, b, []) === 'equal'
  * brother. What follows from that:
  * - A brother's brother, father and son are a brother, the father and a nephew, and so on up and down.
  * - Two sons of one father are brothers only if they are of the same machzor, and so are two
- *   fathers of one son. Otherwise the second is no relative, nor is whoever comes after him.
+ *   fathers of one son. Otherwise the second is no relative, nor is whoever comes after him, except
+ *   another father of his, of the first one's machzor: the father's brother, to whom the first is a nephew.
  */
 function nextPlace(from: Place | undefined, graph: Graph, a: string, b: string): Place | undefined {
   if (!from) return undefined
@@ -48,8 +52,8 @@ function nextPlace(from: Place | undefined, graph: Graph, a: string, b: string):
     case 'equal':
       return down === 0 ? { kin: [up + 1, 1], below, above: [] } : from
     case 'younger':
-      if (below && down === 0 && !sameLevel(below, other)) return undefined
-      return { kin: [up, down + 1], below, above: [...above, person] }
+      if (from.other) return undefined
+      return { kin: [up, down + 1], below, above: [...above, person], other: below !== null && down === 0 && !sameLevel(below, other) }
     case 'older': {
       if (down === 0) return { kin: [up + 1, 0], below: person, above }
       const father = above[above.length - 1]
@@ -63,7 +67,19 @@ function nextPlace(from: Place | undefined, graph: Graph, a: string, b: string):
 }
 
 /**
- * What everyone connected to `center` is to him. By every chain that is as short: one of them may
+ * Of the names that chains as short give, the lowest here is said: the fewest generations. It is the
+ * same one from both sides.
+ */
+export const kinRank = (person: Person, other: Person) => (kin: Kin): number => {
+  const step = familyStep(person, other, [])
+  const older = step === 'older' || (step !== 'younger' && other.id < person.id)
+  return (kin[0] + kin[1]) * 100 + Math.abs(kin[0] - kin[1]) * 2 + (kin[0] > kin[1] === older ? 0 : 1)
+}
+
+const MOST_PLACES = 300
+
+/**
+ * What everyone connected to `center` is to him, of those who have a name. By every chain that is as short: one of them may
  * give a name where another gives none.
  */
 export function kinOf(graph: Graph, center: string, hasName: (kin: Kin) => boolean): Map<string, Kin> {
@@ -81,8 +97,8 @@ export function kinOf(graph: Graph, center: string, hasName: (kin: Kin) => boole
       if (next.depth !== depth + 1) continue
       for (const from of places.values()) {
         const place = nextPlace(from, graph, id, other)
-        if (!place) continue
-        const key = [place.kin, level(place.below), ...place.above.map(level)].join('|') // two that go on alike are one
+        if (!place || place.kin[0] > 4 || next.places.size >= MOST_PLACES) continue // higher than that no one has a name again
+        const key = [place.kin, place.other, level(place.below), ...place.above.map(level)].join('|') // two that go on alike are one
         if (!next.places.has(key)) next.places.set(key, place)
       }
     }
@@ -90,16 +106,16 @@ export function kinOf(graph: Graph, center: string, hasName: (kin: Kin) => boole
   found.delete(center)
   const kin = new Map<string, Kin>()
   for (const [id, { places }] of found) {
-    const kins = [...places.values()].map((p) => p.kin)
-    const best = kins.find(hasName) ?? kins[0]
-    if (best) kin.set(id, best)
+    const rank = kinRank(graph.people.get(center)!, graph.people.get(id)!)
+    const named = [...places.values()].map(kinAt).filter((k) => k !== undefined).filter(hasName)
+    if (named.length) kin.set(id, named.sort((a, b) => rank(a) - rank(b))[0]!)
   }
   return kin
 }
 
 /** What the last one in a chain of chavrutas is to the first. */
 export function kinAlong(path: string[], graph: Graph): Kin | undefined {
-  return path.slice(1).reduce<Place | undefined>((place, id, i) => nextPlace(place, graph, path[i]!, id), start)?.kin
+  return kinAt(path.slice(1).reduce<Place | undefined>((place, id, i) => nextPlace(place, graph, path[i]!, id), start))
 }
 
 /**

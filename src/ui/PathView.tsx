@@ -1,6 +1,6 @@
 import { Fragment } from 'react'
 import { shortestPaths, type Graph } from '../domain/graph'
-import { kinSteps } from '../domain/kinship'
+import { kinRank, kinSteps } from '../domain/kinship'
 import { fullName } from '../domain/search'
 import { useApp } from './context'
 import { PersonPicker } from './PersonPicker'
@@ -64,14 +64,16 @@ const MOST_PATHS = 300 // enough to find a good one, and quick also in a dense t
 /**
  * The chain to show and what the two are to each other: "משה הוא סבא של אבי", or "אח של סבא של אבי"
  * when no one name fits. Of chains as short, and of the two ways to say it, the one in the fewest
- * names; if equal, the chain that the tree draws, told about the other one when one of them is you.
+ * names, told about the other one when one of them is you. Of single names, the one on the badge (`kinRank`).
  */
 function connection(graph: Graph, first: string, second: string, me: string | null): { path: string[]; kinship: string } {
   const [from, to] = second === me ? [second, first] : [first, second]
   const name = (id: string) => fullName(graph.people.get(id)!)
   const options = shortestPaths(graph, from, to, MOST_PATHS).flatMap((chain) =>
     [chain, [...chain].reverse()].map((way) => ({ chain, way, kin: kinSteps(way, graph, isNamed) })))
-  const oneName = options.find((o) => o.kin.length === 1)
+  const rank = kinRank(graph.people.get(from)!, graph.people.get(to)!)
+  const oneName = [true, false].map((ahead) => options.filter((o) => o.kin.length === 1 && (o.way === o.chain) === ahead)
+    .sort((x, y) => (ahead && x.kin[0] && y.kin[0] ? rank(x.kin[0]) - rank(y.kin[0]) : 0))[0]).find(Boolean)
   // In several names, only the first way: from you, or from the first of the two.
   const best = oneName ?? options.filter((o) => o.way === o.chain).sort((x, y) => x.kin.length - y.kin.length)[0]
   if (!best) return { path: [], kinship: '' }

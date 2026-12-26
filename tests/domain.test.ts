@@ -4,11 +4,11 @@ import { describe, expect, test } from 'vitest'
 import { fromBackup, readFile, toBackup } from '../src/data/backup'
 import { onlyNew } from '../src/domain/additions'
 import { sampleData } from '../src/data/sample'
-import { buildGraph, chavrutaProblem, distanceCounts, neighborsOf, shortestPath, treeFrom } from '../src/domain/graph'
+import { buildGraph, chavrutaProblem, neighborsOf, peopleByDistance, rowPerSeder, shortestPath, treeFrom } from '../src/domain/graph'
 import { currentHebrewYear, formatYears, gematria, hebrewYear, parseNumeral } from '../src/domain/hebrew'
 import { layoutTree, NODE_H, NODE_W, packedLayout, radialLayout } from '../src/domain/layout'
 import { matchesName, sameName } from '../src/domain/search'
-import type { Chavruta, Person, Snapshot } from '../src/domain/types'
+import type { Chavruta, Person, Seder, Snapshot } from '../src/domain/types'
 import { inBatches } from '../src/ui/HistoryView'
 import { ageText } from '../src/ui/period'
 import { guessMe } from '../src/ui/WhoAmI'
@@ -60,9 +60,20 @@ describe('graph', () => {
     expect([...t.nodes.keys()].sort()).toEqual(['a', 'b', 'c', 'd'])
     expect(t.crossLinks).toEqual([['b', 'c']])
   })
-  test('how many people at each distance, each at the shortest one', () => {
+  test('who is at each distance, each at the shortest one', () => {
     const g = buildGraph(web('abcdef', pair('a', 'b', 5780), pair('a', 'b', 5785), pair('a', 'c', 5781), pair('b', 'c', 5782), pair('c', 'd', 5784), pair('d', 'f', 5784)))
-    expect(['a', 'f', 'e'].map((id) => distanceCounts(g, id))).toEqual([[2, 1, 1], [1, 1, 2], []])
+    expect(['a', 'f', 'e'].map((id) => peopleByDistance(g, id))).toEqual([[['b', 'c'], ['d'], ['f']], [['d'], ['c'], ['a', 'b']], []])
+  })
+  test('several sedarim are a row each, and an edited row stays itself', () => {
+    let n = 0
+    const rows = (row: Chavruta, chosen: Seder[], isNew: boolean) => rowPerSeder(row, chosen, isNew, () => `new${++n}`).map((c) => [c.id, c.seder, c.version, c.unverified])
+    const fresh = { ...pair('a', 'b'), id: 'x' }
+    expect(rows(fresh, [], true)).toEqual([['x', null, undefined, false]])
+    expect(rows(fresh, ['evening', 'morning'], true)).toEqual([['x', 'morning', undefined, false], ['new1', 'evening', undefined, false]])
+    const old: Chavruta = { ...fresh, seder: 'noon', version: 'v1', unverified: true }
+    expect(rows(old, ['morning', 'noon'], false)).toEqual([['x', 'noon', 'v1', true], ['new2', 'morning', undefined, false]])
+    expect(rows(old, ['evening', 'morning'], false)).toEqual([['x', 'morning', 'v1', true], ['new3', 'evening', undefined, false]])
+    expect(rows(old, [], false)).toEqual([['x', null, 'v1', true]])
   })
   test('people past the depth limit are counted', () => {
     const t = treeFrom(buildGraph(data), 'a', 1)
@@ -254,9 +265,31 @@ describe('kinship', () => {
     const g = buildGraph(data)
     const kin = kinOf(g, 'p0', isNamed)
     // Along a chain it is the same as in the tree.
-    expect(ids.slice(1).map((_, i) => kinAlong(ids.slice(0, i + 2), g))).toEqual(ids.slice(1).map((id) => kin.get(id)))
+    expect(ids.slice(1).map((_, i) => kinText(kinAlong(ids.slice(0, i + 2), g)))).toEqual(ids.slice(1).map((id) => kinText(kin.get(id))))
     return ids.slice(1).map((id) => kinText(kin.get(id)))
   }
+  test('in webs of every kind, the badges of two people agree', () => {
+    const opposite: Record<string, string> = { אבא: 'בן', סבא: 'נכד', 'סבא רבה': 'נין', 'סבא רבה־רבה': 'חימש', דוד: 'אחיין', אח: 'אח', 'בן דוד': 'בן דוד' }
+    for (const [k, v] of Object.entries(opposite)) opposite[v] = k
+    let r = 7
+    const rnd = (n: number) => (r = (r * 1103515245 + 12345) % 2147483648) % 65536 % n
+    let compared = 0
+    for (let i = 0; i < 1500; i++) {
+      const ids = [...'abcdefg']
+      const links = new Set(Array.from({ length: 9 }, () => [ids[rnd(7)]!, ids[rnd(7)]!].sort().join('')).filter((l) => l[0] !== l[1]))
+      const g = buildGraph({
+        people: ids.map((id) => ({ ...person(id), machzor: rnd(9) ? 45 + rnd(5) : null })),
+        chavrutot: [...links].map((l) => pair(l[0]!, l[1]!, 5780)),
+      })
+      for (const [id, kin] of kinOf(g, 'a', isNamed)) {
+        const back = kinText(kinOf(g, id, isNamed).get('a'))
+        if (!back || kinText(kin) === 'נכדוד' || back === 'נכדוד') continue
+        compared++
+        expect(back).toBe(opposite[kinText(kin)])
+      }
+    }
+    expect(compared).toBeGreaterThan(2000)
+  })
   test('of two chains as short, the badge is by the one that gives a name', () => {
     const machzorim = { a: 50, b: 45, c: 50, d: 47 }
     const g = buildGraph({

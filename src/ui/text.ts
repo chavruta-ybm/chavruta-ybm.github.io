@@ -59,7 +59,7 @@ export const t = {
   firstName: 'שם פרטי', lastName: 'שם משפחה', rabbi: 'רב', machzorHint: 'ל״ה או 35', badMachzor: 'צריך לכתוב מחזור באותיות או במספר, למשל ל״ה או 35.',
   sameName: (who: string) => `כבר יש בעץ ${who}. אם זה אותו אדם, עדיף לבחור אותו מהרשימה.`,
   from: 'משנת', to: 'עד שנת', dontRemember: 'לא זוכרים באילו שנים',
-  seder: 'סדר', noSeder: 'לא צוין',
+  seder: 'סדר', noSeder: 'לא צוין', several: 'אפשר לבחור כמה',
   sederNames: { morning: 'סדר בוקר', lunch: 'הפסקת צהריים', noon: 'סדר צהריים', evening: 'סדר ערב', emuna: 'סדר אמונה' } as Record<Seder, string>,
   level: 'בוגר וצעיר', levels: { equal: 'באותה רמה', byAge: 'לפי המחזור' },
   /** Generations up from the person in the middle, then down. */

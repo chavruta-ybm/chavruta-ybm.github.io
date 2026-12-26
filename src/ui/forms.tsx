@@ -1,9 +1,9 @@
 import { useId, useState, type FormEvent } from 'react'
 import { canDelete, ConflictError, editsNow } from '../data/store'
-import { chavrutaProblem, orderedPair } from '../domain/graph'
+import { chavrutaProblem, orderedPair, rowPerSeder } from '../domain/graph'
 import { currentHebrewYear, gematria, hebrewYear, parseNumeral } from '../domain/hebrew'
 import { fullName, sameName } from '../domain/search'
-import { SEDARIM, type Chavruta, type Person, type Seder, type Snapshot } from '../domain/types'
+import { SEDARIM, type Person, type Seder, type Snapshot } from '../domain/types'
 import { useApp, type AppState, type ChavrutaDraft } from './context'
 import { Dialog } from './Dialog'
 import { ageText } from './period'
@@ -108,6 +108,22 @@ function Choice<T extends string | null>({ label, value, options, onChange }: {
   )
 }
 
+/** The sedarim, as many as they learned in. "Not given" is none of them. */
+function SederChoice({ value, onChange }: { value: Seder[]; onChange(value: Seder[]): void }) {
+  const option = (text: string, checked: boolean, toggle: () => void) => (
+    <label key={text}><input type="checkbox" checked={checked} onChange={toggle} /><span>{text}</span></label>
+  )
+  return (
+    <div className="field" role="group" aria-label={t.seder}>
+      <span className="label">{t.seder} <span className="muted">({t.several})</span></span>
+      <div className="choice">
+        {SEDARIM.map((s) => option(t.sederNames[s], value.includes(s), () => onChange(value.includes(s) ? value.filter((v) => v !== s) : [...value, s])))}
+        {option(t.noSeder, value.length === 0, () => onChange([]))}
+      </div>
+    </div>
+  )
+}
+
 export function ChavrutaForm({ draft, onClose }: { draft: ChavrutaDraft; onClose(): void }) {
   const app = useApp()
   const { data, graph, session } = app
@@ -119,7 +135,7 @@ export function ChavrutaForm({ draft, onClose }: { draft: ChavrutaDraft; onClose
   const [from, setFrom] = useState(existing?.fromYear ?? thisYear)
   const [until, setUntil] = useState(existing?.toYear ?? thisYear)
   const [unknown, setUnknown] = useState(existing !== null && existing.fromYear === null)
-  const [seder, setSeder] = useState<Seder | null>(existing?.seder ?? null)
+  const [sedarim, setSedarim] = useState<Seder[]>(existing?.seder ? [existing.seder] : [])
   const [sameShiur, setSameShiur] = useState<boolean | null>(null) // null: not touched, keep what the pair has
   const [topic, setTopic] = useState(existing?.topic ?? '')
   const [problem, setProblem] = useState('')
@@ -141,25 +157,28 @@ export function ChavrutaForm({ draft, onClose }: { draft: ChavrutaDraft; onClose
     if (!idA || !idB) return setProblem(t.needBoth)
     if (fresh.some((p) => !p.firstName)) return setProblem(t.needFirstName)
     const [personA, personB] = orderedPair(idA, idB)
-    const row: Chavruta = {
+    const rows = rowPerSeder({
       id: existing?.id ?? crypto.randomUUID(),
       personA, personB,
       fromYear: unknown ? null : from,
       toYear: unknown ? null : until,
-      seder,
+      seder: existing?.seder ?? null,
       sameShiur: equals,
       topic: topic.trim(),
       unverified: existing?.unverified ?? false,
       createdBy: existing?.createdBy ?? null,
       version: existing?.version,
+    }, sedarim, !existing, () => crypto.randomUUID())
+    for (const row of rows) {
+      const wrong = chavrutaProblem(row, data.chavrutot, thisYear)
+      const where = rows.length > 1 && row.seder ? `${t.sederNames[row.seder]}: ` : ''
+      if (wrong === 'overlap') return setProblem(where + (pairRows.some((c) => c.unverified && c.seder === row.seder) ? t.overlapUnverified : t.problems.overlap))
+      if (wrong) return setProblem(t.problems[wrong])
     }
-    const wrong = chavrutaProblem(row, data.chavrutot, thisYear)
-    if (wrong === 'overlap' && pairRows.some((c) => c.unverified && c.seder === seder)) return setProblem(t.overlapUnverified)
-    if (wrong) return setProblem(t.problems[wrong])
     setBusy(true)
     // The mark is about the two people, so their other periods follow it.
-    const others = pairRows.filter((c) => c.id !== row.id && c.sameShiur !== equals).map((c) => ({ ...c, sameShiur: equals }))
-    const failure = await save(app, { people: fresh, chavrutot: [row, ...others] })
+    const others = pairRows.filter((c) => c.id !== existing?.id && c.sameShiur !== equals).map((c) => ({ ...c, sameShiur: equals }))
+    const failure = await save(app, { people: fresh, chavrutot: [...rows, ...others] })
     setBusy(false)
     if (failure) return setProblem(failure)
     onClose()
@@ -184,8 +203,7 @@ export function ChavrutaForm({ draft, onClose }: { draft: ChavrutaDraft; onClose
           {yearSelect(t.to, until, (y) => { setUntil(y); if (y < from) setFrom(y) })}
         </div>
         <label className="check"><input type="checkbox" checked={unknown} onChange={(e) => setUnknown(e.target.checked)} /> {t.dontRemember}</label>
-        <Choice<Seder | null> label={t.seder} value={seder} onChange={setSeder}
-          options={[...SEDARIM.map((s) => [s, t.sederNames[s]] as const), [null, t.noSeder]]} />
+        <SederChoice value={sedarim} onChange={setSedarim} />
         {agesDiffer && (
           <Choice<'byAge' | 'equal'> label={t.level} value={equals ? 'equal' : 'byAge'} onChange={(v) => setSameShiur(v === 'equal')}
             options={[['byAge', t.levels.byAge], ['equal', t.levels.equal]]} />
