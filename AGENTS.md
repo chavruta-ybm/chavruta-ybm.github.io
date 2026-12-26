@@ -116,6 +116,11 @@ same as a `chavruta-list`, all `unverified`. For 5782 there were two versions, a
 Such files hold real names: keep
 them in `private/`, which git ignores.
 
+## Moving the data to the yeshiva's student portal
+
+`scripts/to-portal.mjs` turns a backup file into the list that the portal takes in once. Its output holds real names: only for a pull request in the
+portal's private repository. A person is recognised there by name and machzor, so before the last backup look for people entered twice and for missing machzorim.
+
 ## Joining
 
 `src/data/invite.ts`: an invite link is `<site>/#/join/<code>`. The code is kept in the browser through
