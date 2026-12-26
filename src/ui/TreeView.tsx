@@ -4,8 +4,10 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { buildGraph, neighborsOf, treeFrom } from '../domain/graph'
 import { currentHebrewYear, hebrewYear, formatYears } from '../domain/hebrew'
 import { layoutTree, NODE_H, NODE_W, type Point } from '../domain/layout'
+import { kinOf } from '../domain/kinship'
 import { fullName } from '../domain/search'
 import { useApp } from './context'
+import { kinText } from './period'
 import { go, to } from './router'
 import { t } from './text'
 
@@ -23,6 +25,7 @@ export function TreeView({ rootId }: { rootId: string }) {
 
   const graph = useMemo(() => buildGraph(data, year), [data, year])
   const tree = useMemo(() => treeFrom(graph, rootId, depth), [graph, rootId, depth])
+  const kin = useMemo(() => kinOf(tree, graph), [tree, graph])
   const layout = useMemo(() => layoutTree(tree), [tree])
   const positions = useGlide(layout.positions, tree.nodes)
 
@@ -125,17 +128,19 @@ export function TreeView({ rootId }: { rootId: string }) {
             const years = new Set(periods.map((c) => formatYears(c.fromYear, c.toYear)).filter(Boolean))
             const when = [...years].join(', ')
             const note = n.parent && doubtful(n.parent, n.id) ? t.unverified : ''
+            const kinship = kinText(kin.get(n.id))
             const { x, y } = at(n.id)
             return (
               <button
                 key={n.id}
                 className={`node depth-${Math.min(n.depth, 3)}`}
                 aria-current={n.depth === 0 || undefined}
-                title={[fullName(person), when, note].filter(Boolean).join(', ')}
+                title={[fullName(person), kinship, when, note].filter(Boolean).join(', ')}
                 style={{ width: NODE_W, height: NODE_H, transform: `translate(${x - NODE_W / 2}px, ${y - NODE_H / 2}px)` }}
                 onClick={() => go(to.tree(n.id))}
               >
                 <span className="node-name">{fullName(person)}</span>
+                {kinship && <span className="kin">{kinship}</span>}
                 {(when || note) && <span className="node-years">{[note, when].filter(Boolean).join(' · ')}</span>}
               </button>
             )

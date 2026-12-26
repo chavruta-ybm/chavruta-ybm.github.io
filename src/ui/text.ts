@@ -62,6 +62,12 @@ export const t = {
   seder: 'סדר', noSeder: 'לא צוין',
   sederNames: { morning: 'סדר בוקר', lunch: 'הפסקת צהריים', noon: 'סדר צהריים', evening: 'סדר ערב', emuna: 'סדר אמונה' } as Record<Seder, string>,
   level: 'בוגר וצעיר', levels: { equal: 'באותה רמה', byAge: 'לפי המחזור' },
+  /** Generations up from the person in the middle, then down. */
+  kin: {
+    '1-0': 'אבא', '2-0': 'סבא', '3-0': 'סבא רבה', '4-0': 'סבא רבה־רבה',
+    '0-1': 'בן', '0-2': 'נכד', '0-3': 'נין', '0-4': 'חימש',
+    '1-1': 'אח', '1-2': 'אחיין', '2-1': 'דוד', '2-2': 'בן דוד', '2-3': 'נכדוד',
+  } as Record<string, string | undefined>,
   olderChavruta: 'חברותא בוגרת', youngerChavruta: 'חברותא צעירה',
   topic: 'מה למדתם', optional: 'לא חובה',
   needBoth: 'צריך לבחור שני אנשים.', needFirstName: 'צריך שם פרטי.',

@@ -1,11 +1,12 @@
 import { useMemo } from 'react'
 import { canDelete, editsNow } from '../data/store'
-import { distanceCounts, neighborsOf } from '../domain/graph'
+import { distanceCounts, neighborsOf, treeFrom } from '../domain/graph'
+import { kinOf } from '../domain/kinship'
 import { fullName } from '../domain/search'
 import type { Chavruta, Person } from '../domain/types'
 import { useApp } from './context'
 import { save } from './forms'
-import { ageText, detailsText, whenText } from './period'
+import { ageText, detailsText, kinText, whenText } from './period'
 import { go, to } from './router'
 import { Icon } from './Icon'
 import { t } from './text'
@@ -15,6 +16,7 @@ export function PersonPanel({ person, folded, onFold }: { person: Person; folded
   const { graph, me } = app
   const neighbors = neighborsOf(graph, person.id)
   const distances = useMemo(() => distanceCounts(graph, person.id), [graph, person.id])
+  const kin = useMemo(() => kinOf(treeFrom(graph, person.id, 1), graph), [graph, person.id])
   const isMe = me === person.id
   const direct = editsNow(app.store, app.session, me, person.id)
   const mySuggestion = !app.admin && app.suggestions.find((s) => s.person.id === person.id)
@@ -76,6 +78,7 @@ export function PersonPanel({ person, folded, onFold }: { person: Person; folded
         {neighbors.map(({ person: other, periods }) => (
           <li key={other.id}>
             <a href={to.tree(other.id)}>{fullName(other)}</a>
+            {kin.has(other.id) && <span className="kin">{kinText(kin.get(other.id))}</span>}
             <span className="age">{ageText(person, other, periods)}</span>
             {periods.map((c) => (
               <div className="period" key={c.id}>

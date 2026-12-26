@@ -130,7 +130,10 @@ main { flex: 1; min-height: 0; overflow: auto; }
 .node span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .node-name { font-size: 15px; }
 .node-years { font-size: 12.5px; font-weight: 400; color: var(--muted); }
-.far .node-years { display: none; }
+.kin { padding: 0 8px; border-radius: 99px; background: var(--gold); color: var(--on-gold); font: 700 12px/18px 'Assistant Variable', system-ui, sans-serif; white-space: nowrap; }
+.node .kin { position: absolute; top: -10px; inset-inline-start: 8px; }
+.chavrutot .kin { display: inline-block; margin-inline-start: 8px; }
+.far .node-years, .far .kin { display: none; }
 .far .node { padding: 0 2px; }
 .far .node .node-name { font-size: 21px; line-height: 1.05; font-weight: 700; text-align: center; }
 .node.depth-1 { border: 2px solid var(--teal); }

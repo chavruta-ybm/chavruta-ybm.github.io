@@ -1,3 +1,5 @@
+import { kinText } from '../src/ui/period'
+import { kinOf } from '../src/domain/kinship'
 import { describe, expect, test } from 'vitest'
 import { fromBackup, readFile, toBackup } from '../src/data/backup'
 import { onlyNew } from '../src/domain/additions'
@@ -239,4 +241,36 @@ test('the Google name picks out one person, never one of two namesakes', () => {
   expect(guessMe([a, b, { ...a, id: 'c' }], 'יונתן כהן')).toBeNull()
   expect(guessMe([a, b], 'Moshe')).toBeNull()
   expect(guessMe([a, b], null)).toBeNull()
+})
+
+describe('kinship', () => {
+  // Each letter's machzor. The links are along one line, from the person in the middle.
+  const line = (machzorim: (number | null)[], equals: number[] = []) => {
+    const ids = machzorim.map((_, i) => `p${i}`)
+    const data: Snapshot = {
+      people: ids.map((id, i) => ({ ...person(id), machzor: machzorim[i]! })),
+      chavrutot: ids.slice(1).map((id, i) => ({ ...pair(ids[i]!, id, 5780), sameShiur: equals.includes(i) })),
+    }
+    const g = buildGraph(data)
+    const kin = kinOf(treeFrom(g, 'p0', 9), g)
+    return ids.slice(1).map((id) => kinText(kin.get(id)))
+  }
+  test('fathers and sons, four generations each way and no name after that', () => {
+    expect(line([50, 48, 45, 40, 35, 30])).toEqual(['אבא', 'סבא', 'סבא רבה', 'סבא רבה־רבה', ''])
+    expect(line([30, 35, 40, 45, 48, 50])).toEqual(['בן', 'נכד', 'נין', 'חימש', ''])
+  })
+  test('an equal of the father is an uncle, and his sons and grandsons', () => {
+    expect(line([50, 45, 45, 48, 52])).toEqual(['אבא', 'דוד', 'בן דוד', 'נכדוד'])
+    expect(line([50, 45, 40, 44, 48, 52])).toEqual(['אבא', 'סבא', 'דוד', 'בן דוד', 'נכדוד'])
+  })
+  test('a brother is an equal, or another son of the father', () => {
+    expect(line([50, 50, 52])).toEqual(['אח', 'אחיין'])
+    expect(line([50, 45, 47, 49])).toEqual(['אבא', 'אח', 'אחיין'])
+  })
+  test('marked as equals, although their machzorim differ', () => expect(line([50, 45, 47], [1])).toEqual(['אבא', 'דוד']))
+  test('no name after a missing machzor, or for whoever is no relative', () => {
+    expect(line([50, null, 40])).toEqual(['', ''])
+    expect(line([50, 55, 45, 60])).toEqual(['בן', '', ''])
+    expect(line([50, 50, 45])).toEqual(['אח', ''])
+  })
 })

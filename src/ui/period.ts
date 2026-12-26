@@ -1,4 +1,5 @@
 import { formatYears } from '../domain/hebrew'
+import { relation, type Kin } from '../domain/kinship'
 import type { Chavruta, Person } from '../domain/types'
 import { fullName } from '../domain/search'
 import { t } from './text'
@@ -13,13 +14,13 @@ export function whenText(c: Chavruta): string {
   return [formatYears(c.fromYear, c.toYear) || t.unknownYears, c.seder && t.sederNames[c.seder]].filter(Boolean).join(' · ')
 }
 
-/**
- * What `other` was to `person`: חברותא בוגרת or חברותא צעירה. Machzorim are numbered from the
- * yeshiva's first, so the lower number is the older one. '' for the same machzor, when one is
- * missing, or when the two are marked as equals.
- */
+/** חברותא בוגרת or חברותא צעירה, or '' when neither is known to be the older. */
 export function ageText(person: Person, other: Person, periods: Chavruta[]): string {
-  if (periods.some((c) => c.sameShiur)) return ''
-  if (person.machzor === null || other.machzor === null || person.machzor === other.machzor) return ''
-  return other.machzor < person.machzor ? t.olderChavruta : t.youngerChavruta
+  const is = relation(person, other, periods)
+  return is === 'older' ? t.olderChavruta : is === 'younger' ? t.youngerChavruta : ''
+}
+
+/** "אבא", "סבא", "דוד"…, or '' for whoever has no such name. */
+export function kinText(kin: Kin | undefined): string {
+  return (kin && t.kin[kin.join('-')]) ?? ''
 }
