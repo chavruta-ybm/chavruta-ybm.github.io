@@ -177,12 +177,14 @@ export class SupabaseStore implements Store {
   }
 
   readonly admin: AdminTools = {
-    history: async (limit) => {
+    history: async (limit, exceptBy) => {
       const emails = await this.emails()
       const changes: HistoryRow[] = []
       while (changes.length < limit) {
         const size = Math.min(PAGE, limit - changes.length)
         let query = this.db.from('history').select('*').order('id', { ascending: false }).limit(size)
+        // Null is what was done in the dashboard, which a plain "not equal" would drop too.
+        if (exceptBy) query = query.or(`changed_by.is.null,changed_by.neq.${exceptBy}`)
         // By id and not by position, since rows may be added at the top meanwhile.
         if (changes.length) query = query.lt('id', changes.at(-1)!.id)
         const { data, error } = await query

@@ -76,7 +76,7 @@ in `.env.example` set, it runs in **shared mode** on Supabase: [docs/SETUP-SHARE
 
 `Store.admin` exists only in shared mode, and `App` hands it out only to admins. The SQL functions in
 `0002_admin_tools.sql` check again. Undo refuses to touch a row that was changed later, so it never
-wipes out someone else's correction. Merging is for one person entered twice, and can itself be undone
+wipes out someone else's correction. The menu tells an admin how many changes others made since that page was last opened on this device. Merging is for one person entered twice, and can itself be undone
 from the history. Loading a backup is limited to admins in the menu only: any member could already
 make the same edits by hand.
 

@@ -9,7 +9,7 @@ import { currentHebrewYear, formatYears, gematria, hebrewYear, parseNumeral } fr
 import { layoutTree, NODE_H, NODE_W, packedLayout, radialLayout } from '../src/domain/layout'
 import { matchesName, sameName } from '../src/domain/search'
 import type { Chavruta, Person, Seder, Snapshot } from '../src/domain/types'
-import { inBatches } from '../src/ui/HistoryView'
+import { dayText, inBatches } from '../src/ui/HistoryView'
 import { ageText } from '../src/ui/period'
 import { guessMe } from '../src/ui/WhoAmI'
 
@@ -236,6 +236,12 @@ test('a loaded list is one entry in the history, a few changes are not', () => {
   const loaded = Array.from({ length: 50 }, (_, i) => change(100 - i, 'noon'))
   const groups = inBatches([change(103, 'later'), change(102, 'late'), change(101, 'late'), ...loaded, change(1, 'early')])
   expect(groups.map((g) => g.length)).toEqual([1, 1, 1, 50, 1])
+})
+
+test('changes are headed by their day', () => {
+  const now = new Date(2026, 11, 27, 0, 30)
+  const at = (...a: [number, number, number, number]) => dayText(new Date(...a).toISOString(), now)
+  expect([at(2026, 11, 27, 0), at(2026, 11, 26, 1), at(2026, 11, 25, 23)]).toEqual(['היום', 'אתמול', 'יום שישי, 25 בדצמבר 2026'])
 })
 
 test('two namesakes in a list are two people, even when one has no machzor', () => {

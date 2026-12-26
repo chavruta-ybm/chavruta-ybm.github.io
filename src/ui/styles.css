@@ -88,6 +88,7 @@ input[type='checkbox'] { width: 18px; height: 18px; accent-color: var(--primary)
 .menu { position: relative; }
 .menu summary { position: relative; }
 .badge { position: absolute; top: 0; inset-inline-end: 0; min-width: 18px; padding: 0 5px; border-radius: 99px; background: var(--danger); color: var(--surface); font: 700 0.75rem/18px system-ui, sans-serif; text-align: center; }
+.badge.dot { top: 4px; inset-inline-end: 4px; width: 10px; min-width: 0; height: 10px; padding: 0; }
 .menu summary { list-style: none; cursor: pointer; width: 40px; height: 40px; display: grid; place-items: center; font-size: 1.5rem; border-radius: var(--radius); }
 .menu summary::-webkit-details-marker { display: none; }
 .menu-items {
@@ -193,7 +194,10 @@ main { flex: 1; min-height: 0; overflow: auto; }
 .chain li:first-child a, .chain li:last-child a { background: var(--primary); color: var(--on-primary); }
 .chain-link { margin-inline-start: 28px; padding: 12px 16px; border-inline-start: 3px solid var(--branch); display: grid; min-height: 46px; }
 
+.changes h3 { margin: 18px 0 4px; font-size: 1.05rem; }
+.changes .new { margin-inline-start: 6px; padding: 1px 8px; border-radius: 99px; background: var(--branch); color: var(--primary); font-size: 0.8rem; font-weight: 700; }
 .changes li { display: grid; gap: 4px; padding: 14px 0; border-top: 1px solid var(--line); }
+.changes .day { padding: 0; border: 0; }
 
 .invite { display: grid; gap: 8px; padding: 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
 .invite > * { margin: 0; }

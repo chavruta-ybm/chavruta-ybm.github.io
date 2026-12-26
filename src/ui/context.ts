@@ -14,6 +14,11 @@ export interface AppState {
   me: string | null
   /** Changes to people's details that wait for an admin: your own, or everybody's for an admin. */
   suggestions: Suggestion[]
+  /** For an admin: how many changes others made since the admin last looked at them, on this device. */
+  news: number
+  /** The newest change the admin has seen. Null before the first look. */
+  seenChange: number | null
+  setSeenChange(id: number): void
   setMe(id: string | null): void
   /** Runs a change, reloads, and returns whether it worked. */
   change(action: () => Promise<void>, failure?: string): Promise<boolean>

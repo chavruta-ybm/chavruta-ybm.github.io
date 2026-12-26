@@ -51,6 +51,8 @@ export function App({ store }: { store: Store }) {
   const [session, setSession] = useState<Session | null>(null)
   const [data, setData] = useState<Snapshot | null>(null)
   const [suggestions, setSuggestions] = useState<Suggestion[]>([])
+  const [othersChanges, setOthersChanges] = useState<number[]>([])
+  const [seenChange, setSeenChange] = usePreference('seen-change')
   const [failed, setFailed] = useState(false)
   /** On a phone: only the map, without the person's details below it. */
   const [folded, setFolded] = useState(false)
@@ -64,7 +66,12 @@ export function App({ store }: { store: Store }) {
     try {
       const s = await enter(store)
       if (s.status === 'ready') {
-        const [loaded, waiting] = await Promise.all([store.load(), store.corrections?.pending() ?? []])
+        const [loaded, waiting, changes] = await Promise.all([
+          store.load(), store.corrections?.pending() ?? [],
+          // Only for a number in the menu: without it the app works all the same.
+          (s.isAdmin && store.admin?.history(100, s.userId).catch((e: unknown) => { console.error(e); return [] })) || [],
+        ])
+        setOthersChanges(changes.map((c) => c.id))
         setData(loaded)
         setSuggestions(waiting)
       }
@@ -119,7 +126,10 @@ export function App({ store }: { store: Store }) {
   const admin = (session.isAdmin && store.admin) || null
   const app: AppState = {
     admin,
-    store, session, data, graph, me: has(me), suggestions, setMe, change, notify: setNotice,
+    store, session, data, graph, me: has(me), suggestions, setMe,
+    news: admin ? othersChanges.filter((id) => id > Number(seenChange)).length : 0,
+    seenChange: seenChange === null ? null : Number(seenChange), setSeenChange: (id) => setSeenChange(String(id)),
+    change, notify: setNotice,
     confirm: (text, yes = t.delete) => new Promise((answer) => setQuestion({ text, yes, answer })),
     editChavruta: setDraft, editPerson: setEditing, mergeInto: setMerging,
   }
@@ -248,8 +258,9 @@ function Menu({ app }: { app: AppState }) {
     <details className="menu" ref={details} onBlur={(e) => {
       if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.open = false
     }}>
-      <summary aria-label={waiting ? `${t.menu}, ${t.suggestionsN(waiting)}` : t.menu} title={t.menu}>
+      <summary aria-label={[t.menu, waiting > 0 && t.suggestionsN(waiting), app.news > 0 && t.historyNew(app.news)].filter(Boolean).join(', ')} title={t.menu}>
         <span aria-hidden="true">⋯</span>{waiting > 0 && <span className="badge" aria-hidden="true">{waiting}</span>}
+        {!waiting && app.news > 0 && <span className="badge dot" aria-hidden="true" />}
       </summary>
       <div className="menu-items">
         {store.kind === 'device' && <p className="muted">{t.onDevice}</p>}
@@ -258,7 +269,7 @@ function Menu({ app }: { app: AppState }) {
             <button onClick={run(exportFile)}><Icon name="download" />{t.export}</button>
             {(store.kind === 'device' || app.admin) && <button onClick={run(() => file.current!.click())}><Icon name="upload" />{t.import}</button>}
             {app.admin && store.corrections && <button onClick={run(() => go(to.suggestions()))}><Icon name="edit" />{waiting ? t.suggestionsN(waiting) : t.suggestions}</button>}
-            {app.admin && <button onClick={run(() => go(to.history()))}><Icon name="history" />{t.history}</button>}
+            {app.admin && <button onClick={run(() => go(to.history()))}><Icon name="history" />{app.news ? t.historyNew(app.news) : t.history}</button>}
             {app.admin && <button onClick={run(() => go(to.members()))}><Icon name="members" />{t.members}</button>}
           </>
         )}

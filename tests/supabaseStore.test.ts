@@ -58,6 +58,14 @@ test('history names who did what', async () => {
   expect(change).toMatchObject({ id: 7, at: 'now', by: 'a@example.com', action: 'deleted', before: { firstName: 'f1' }, after: null })
 })
 
+test('history can leave out one account, and keeps what was done in the dashboard', async () => {
+  const { store, calls } = storeWith(() => [])
+  await store.admin.history(10, 'u')
+  await store.admin.history(10)
+  const asked = calls.filter((c) => c.url.pathname.endsWith('/history')).map((c) => c.url.searchParams.get('or'))
+  expect(asked).toEqual(['(changed_by.is.null,changed_by.neq.u)', null])
+})
+
 test('history goes past the 1000-row page limit', async () => {
   const { store, calls } = storeWith((url) => {
     if (url.pathname.endsWith('/members')) return []

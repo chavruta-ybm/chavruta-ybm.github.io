@@ -105,8 +105,10 @@ export const t = {
   addYes: 'להוסיף', nothingNew: 'כל מה שבקובץ כבר נמצא בעץ.',
   added: (people: number, pairs: number) => (pairs === 0 ? `נוספו ${people} אנשים לרשימה.` : `נוספו ${people} אנשים ו־${pairs} חברותות.`),
 
-  history: 'היסטוריית שינויים', historyIntro: 'רק מנהלים רואים את הדף הזה. ביטול של שינוי מחזיר את מה שהיה לפניו.',
-  noHistory: 'עדיין אין שינויים.', historyFailed: 'לא הצלחנו לטעון את ההיסטוריה.', older: 'שינויים ישנים יותר',
+  history: 'שינויים אחרונים', historyNew: (n: number) => `שינויים אחרונים (${n > 99 ? 'יותר מ־99 חדשים' : n === 1 ? 'אחד חדש' : `${n} חדשים`})`,
+  historyIntro: 'מה הוסיפו, שינו ומחקו בעץ, ומי עשה את זה. רק מנהלים רואים את הדף הזה. ביטול של שינוי מחזיר את מה שהיה לפניו.',
+  whose: 'של מי', others: 'של אחרים', everybodys: 'של כולם, גם שלי', isNew: 'חדש', today: 'היום', yesterday: 'אתמול',
+  noHistory: 'אין שינויים.', historyFailed: 'לא הצלחנו לטעון את ההיסטוריה.', older: 'שינויים ישנים יותר',
   actions: { added: 'נוסף:', changed: 'שונה:', deleted: 'נמחק:' }, wasBefore: 'לפני כן:',
   pairOf: (a: string, b: string) => `${a} עם ${b}`, someoneDeleted: 'אדם שנמחק', unknownMember: 'לא ידוע', asEquals: 'באותה רמה',
   together: (n: number) => `${n} שינויים בבת אחת:`, peopleN: (n: number) => (n === 1 ? 'אדם אחד' : `${n} אנשים`), chavrutotN: (n: number) => (n === 1 ? 'חברותא אחת' : `${n} חברותות`),

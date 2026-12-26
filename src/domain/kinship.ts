@@ -70,11 +70,7 @@ function nextPlace(from: Place | undefined, graph: Graph, a: string, b: string):
  * Of the names that chains as short give, the lowest here is said: the fewest generations. It is the
  * same one from both sides.
  */
-export const kinRank = (person: Person, other: Person) => (kin: Kin): number => {
-  const step = familyStep(person, other, [])
-  const older = step === 'older' || (step !== 'younger' && other.id < person.id)
-  return (kin[0] + kin[1]) * 100 + Math.abs(kin[0] - kin[1]) * 2 + (kin[0] > kin[1] === older ? 0 : 1)
-}
+export const kinRank = ([up, down]: Kin): number => (up + down) * 10 + Math.abs(up - down)
 
 const MOST_PLACES = 300
 
@@ -106,9 +102,8 @@ export function kinOf(graph: Graph, center: string, hasName: (kin: Kin) => boole
   found.delete(center)
   const kin = new Map<string, Kin>()
   for (const [id, { places }] of found) {
-    const rank = kinRank(graph.people.get(center)!, graph.people.get(id)!)
     const named = [...places.values()].map(kinAt).filter((k) => k !== undefined).filter(hasName)
-    if (named.length) kin.set(id, named.sort((a, b) => rank(a) - rank(b))[0]!)
+    if (named.length) kin.set(id, named.sort((a, b) => kinRank(a) - kinRank(b))[0]!)
   }
   return kin
 }

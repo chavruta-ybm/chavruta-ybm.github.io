@@ -59,8 +59,8 @@ export interface Corrections {
 
 /** What only an admin may do. The database checks this too. */
 export interface AdminTools {
-  /** Newest first. */
-  history(limit: number): Promise<Change[]>
+  /** Newest first. `exceptBy`: without what this account did. */
+  history(limit: number, exceptBy?: string | null): Promise<Change[]>
   /** Refused if the row was changed again since. */
   undo(changeId: number): Promise<void>
   /** This change and every later one by the same person. */
