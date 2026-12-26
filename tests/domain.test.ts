@@ -1,5 +1,5 @@
-import { kinText } from '../src/ui/period'
-import { kinAlong, kinNames, kinOf } from '../src/domain/kinship'
+import { kinStepsText, kinText } from '../src/ui/period'
+import { kinAlong, kinOf, kinSteps } from '../src/domain/kinship'
 import { describe, expect, test } from 'vitest'
 import { fromBackup, readFile, toBackup } from '../src/data/backup'
 import { onlyNew } from '../src/domain/additions'
@@ -263,11 +263,30 @@ describe('kinship', () => {
   })
   test('an equal of the father is an uncle, and his sons and grandsons', () => {
     expect(line([50, 45, 45, 48, 52])).toEqual(['אבא', 'דוד', 'בן דוד', 'נכדוד'])
-    expect(line([50, 45, 40, 44, 48, 52])).toEqual(['אבא', 'סבא', 'דוד', 'בן דוד', 'נכדוד'])
+    expect(line([50, 45, 40, 45, 48, 52])).toEqual(['אבא', 'סבא', 'דוד', 'בן דוד', 'נכדוד'])
   })
   test('a brother is an equal, or another son of the father', () => {
     expect(line([50, 50, 52])).toEqual(['אח', 'אחיין'])
-    expect(line([50, 45, 47, 49])).toEqual(['אבא', 'אח', 'אחיין'])
+    expect(line([50, 45, 50, 52])).toEqual(['אבא', 'אח', 'אחיין'])
+    expect(line([50, 45, 40, 45, 48])).toEqual(['אבא', 'סבא', 'דוד', 'בן דוד'])
+  })
+  test('two sons of one father who are not of one machzor are not brothers', () => {
+    expect(line([50, 45, 47, 49])).toEqual(['אבא', '', ''])
+    expect(line([50, 45, 40, 46])).toEqual(['אבא', 'סבא', ''])
+  })
+  test('a rabbi is a father to a student, whatever the machzorim, and his students are not all brothers', () => {
+    const between = (rabbi: number | null, student: number | null, sameShiur = false) => {
+      const g = buildGraph({
+        people: [{ ...person('s'), machzor: student }, { ...person('r'), machzor: rabbi, isRabbi: true }, { ...person('x'), machzor: 47 }, { ...person('y'), machzor: 47 }],
+        chavrutot: [{ ...pair('s', 'r', 5780), sameShiur }, pair('r', 'x', 5786), pair('x', 'y', 5781)],
+      })
+      return ['r', 'x', 'y'].map((_, i) => kinStepsText(kinSteps(['s', 'r', 'x', 'y'].slice(0, i + 2), g, (k) => kinText(k) !== '')))
+    }
+    expect(between(20, 43)).toEqual(['אבא', 'בן אחר של אבא', 'בן אחר של אבא'])
+    expect(between(43, 43)).toEqual(['אבא', 'בן אחר של אבא', 'בן אחר של אבא'])
+    expect(between(null, null)).toEqual(['אבא', 'בן אחר של אבא', 'בן אחר של אבא'])
+    expect(between(20, 47)).toEqual(['אבא', 'אח', 'אח'])
+    expect(between(43, 43, true)).toEqual(['אח', 'אחיין', 'אחיין'])
   })
   test('a brother of a son, a nephew, an uncle or a cousin is one too', () => {
     expect(line([50, 55, 55, 60, 60])).toEqual(['בן', 'בן', 'נכד', 'נכד'])
@@ -278,7 +297,7 @@ describe('kinship', () => {
   test('no name after a missing machzor, or for whoever is no relative', () => {
     expect(line([50, null, 40])).toEqual(['', ''])
     expect(line([50, 55, 45, 60])).toEqual(['בן', '', ''])
-    expect(line([50, 50, 45])).toEqual(['אח', ''])
+    expect(line([50, 50, 45])).toEqual(['אח', 'אבא'])
   })
   test('a chain with no name of its own is told in the fewest names, the nearest first', () => {
     const names = (machzorim: (number | null)[]) => {
@@ -287,15 +306,43 @@ describe('kinship', () => {
         people: ids.map((id, i) => ({ ...person(id), machzor: machzorim[i]! })),
         chavrutot: ids.slice(1).map((id, i) => pair(ids[i]!, id, 5780)),
       })
-      return kinNames(ids, g, kinText, 'חברותא')
+      return kinStepsText(kinSteps(ids, g, (k) => kinText(k) !== ''))
     }
-    expect(names([50, 48, 48, 45, 40, 40])).toEqual(['דוד', 'סבא', 'אח'])
-    expect(names([50, 55, 45])).toEqual(['בן', 'אבא'])
-    expect(names([50, 48, 45])).toEqual(['סבא'])
-    expect(names([50, 50, 52, 54])).toEqual(['אחיין', 'בן']) // not אח, נכד: the longer name first
-    expect(names([50, 48, 46, 44, 42, 40])).toEqual(['סבא רבה־רבה', 'אבא'])
-    expect(names([50, 48, null, 40])).toEqual(['אבא', 'חברותא', 'חברותא']) // a missing machzor: they learned, and no more is known
-    expect(names([50, 48, 45, null])).toEqual(['סבא', 'חברותא'])
-    expect(names([50, null])).toEqual(['חברותא'])
+    expect(names([50, 48, 48, 45, 40, 40])).toEqual('אח של סבא רבה')
+    expect(names([50, 48, 45, 40, 42])).toEqual('בן אחר של סבא רבה')
+    expect(names([43, 20, 47, 47])).toEqual('בן אחר של אבא')
+    expect(names([50, 55, 45])).toEqual('אבא אחר של בן')
+    expect(names([50, 48, 45])).toEqual('סבא')
+    expect(names([50, 50, 52, 54])).toEqual('בן של אחיין') // not אח, נכד: the longer name first
+    expect(names([50, 48, 46, 44, 42, 40])).toEqual('אבא של סבא רבה־רבה')
+    expect(names([50, 48, null, 40])).toEqual('חברותא של חברותא של אבא') // a missing machzor: they learned, and no more is known
+    expect(names([50, 48, 45, null])).toEqual('חברותא של סבא')
+    expect(names([50, null])).toEqual('חברותא')
+  })
+  test('a brother\'s father is the father, and two fathers of one son are brothers only in one machzor', () => {
+    expect(line([50, 50, 45, 40, 40])).toEqual(['אח', 'אבא', 'סבא', ''])
+    expect(line([50, 45, 45, 40])).toEqual(['אבא', 'דוד', 'סבא'])
+    expect(line([50, 55, 50, 45])).toEqual(['בן', 'אח', 'אבא'])
+    expect(line([50, 45, 50, 45])).toEqual(['אבא', 'אח', 'דוד'])
+    expect(line([50, 55, 48])).toEqual(['בן', ''])
+  })
+  test('no chain contradicts itself: the names both ways agree, and a father is never the younger one', () => {
+    const chains = (n: number): number[][] => (n === 0 ? [[]] : chains(n - 1).flatMap((c) => [1, 2, 3, 4].map((m) => [...c, m])))
+    let both = 0
+    for (const machzorim of [2, 3, 4, 5].flatMap(chains)) {
+      const ids = machzorim.map((_, i) => `p${i}`)
+      const g = buildGraph({
+        people: ids.map((id, i) => ({ ...person(id), machzor: machzorim[i]! })),
+        chavrutot: ids.slice(1).map((id, i) => pair(ids[i]!, id, 5780)),
+      })
+      const [there, back] = [kinAlong(ids, g), kinAlong([...ids].reverse(), g)]
+      const [first, last] = [machzorim[0]!, machzorim[machzorim.length - 1]!]
+      if (there && back) both++
+      if (there && back) expect([machzorim, back]).toEqual([machzorim, [there[1], there[0]]])
+      if (there?.[1] === 0) expect([machzorim, last < first]).toEqual([machzorim, true])
+      if (there?.[0] === 0) expect([machzorim, last > first]).toEqual([machzorim, true])
+      if (there?.join() === '1,1') expect([machzorim, last]).toEqual([machzorim, first])
+    }
+    expect(both).toBeGreaterThan(300)
   })
 })

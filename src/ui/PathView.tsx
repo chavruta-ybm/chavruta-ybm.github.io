@@ -1,10 +1,10 @@
 import { Fragment } from 'react'
-import { shortestPath } from '../domain/graph'
-import { kinNames } from '../domain/kinship'
+import { shortestPaths, type Graph } from '../domain/graph'
+import { kinSteps } from '../domain/kinship'
 import { fullName } from '../domain/search'
 import { useApp } from './context'
 import { PersonPicker } from './PersonPicker'
-import { kinText, whenText } from './period'
+import { kinStepsText, kinText, whenText } from './period'
 import { go, to } from './router'
 import { t } from './text'
 
@@ -12,20 +12,9 @@ export function PathView({ a, b }: { a: string | null; b: string | null }) {
   const { graph, me } = useApp()
   const known = (id: string | null) => (id && graph.people.has(id) ? id : null)
   const [first, second] = [known(a), known(b)]
-  const path = first && second ? shortestPath(graph, first, second) : null
+  const link = first && second ? connection(graph, first, second, me) : null
+  const path = link?.path
   const steps = path ? path.length - 1 : 0
-
-  /** "משה הוא סבא של אבי", or "אח של סבא של אבי" when no one name fits. Told about the other one when one of them is you. */
-  function kinship(chain: string[]): string {
-    const back = [...chain].reverse()
-    const ways = (back[0] === me ? [back, chain] : [chain, back]).map((way) => ({ way, names: kinNames(way, graph, kinText, t.kinUnknown) }))
-    // One name is better, even if only the other way has it: a נכדוד has no name for the other one.
-    const { way, names } = ways.find((w) => w.names.length === 1) ?? ways[0]!
-    const [of, who] = [way[0]!, way[way.length - 1]!]
-    const kin = t.kinOfKin([...names].reverse())
-    const name = (id: string) => fullName(graph.people.get(id)!)
-    return of === me ? t.kinIsYours(name(who), kin) : who === me ? t.youAreKin(kin, name(of)) : t.kinIs(name(who), kin, name(of))
-  }
 
   return (
     <section className="page narrow">
@@ -40,7 +29,7 @@ export function PathView({ a, b }: { a: string | null; b: string | null }) {
           <p className="verdict">
             {first === second ? t.problems.samePerson : steps < 0 ? t.noPath : steps === 1 ? t.direct : t.steps(steps)}
           </p>
-          {steps > 0 && <p className="kinship">{kinship(path)}</p>}
+          {steps > 0 && <p className="kinship">{link!.kinship}</p>}
           {steps > 0 && (
             <ol className="chain">
               {path.map((id, i) => {
@@ -68,4 +57,28 @@ export function PathView({ a, b }: { a: string | null; b: string | null }) {
       )}
     </section>
   )
+}
+
+const MOST_PATHS = 300 // enough to find a good one, and quick also in a dense tree
+
+/**
+ * The chain to show and what the two are to each other: "משה הוא סבא של אבי", or "אח של סבא של אבי"
+ * when no one name fits. Of chains as short, and of the two ways to say it, the one in the fewest
+ * names; if equal, the chain that the tree draws, told about the other one when one of them is you.
+ */
+function connection(graph: Graph, first: string, second: string, me: string | null): { path: string[]; kinship: string } {
+  const [from, to] = second === me ? [second, first] : [first, second]
+  const name = (id: string) => fullName(graph.people.get(id)!)
+  const options = shortestPaths(graph, from, to, MOST_PATHS).flatMap((chain) =>
+    [chain, [...chain].reverse()].map((way) => ({ chain, way, kin: kinSteps(way, graph, (k) => kinText(k) !== '') })))
+  const oneName = options.find((o) => o.kin.length === 1)
+  // In several names, only the first way: from you, or from the first of the two.
+  const best = oneName ?? options.filter((o) => o.way === o.chain).sort((x, y) => x.kin.length - y.kin.length)[0]
+  if (!best) return { path: [], kinship: '' }
+  const [of, who] = [best.way[0]!, best.way[best.way.length - 1]!]
+  const kin = kinStepsText(best.kin)
+  return {
+    path: best.chain[0] === first ? best.chain : [...best.chain].reverse(),
+    kinship: of === me ? t.kinIsYours(name(who), kin) : who === me ? t.youAreKin(kin, name(of)) : t.kinIs(name(who), kin, name(of)),
+  }
 }

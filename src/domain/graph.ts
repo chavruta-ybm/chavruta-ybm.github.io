@@ -113,21 +113,33 @@ export function distanceCounts(graph: Graph, rootId: string): number[] {
 
 /** Shortest chain of chavrutas from one person to another, both included. Empty if none. */
 export function shortestPath(graph: Graph, from: string, to: string): string[] {
+  return shortestPaths(graph, from, to, 1)[0] ?? []
+}
+
+/** All the chains that are as short, up to `limit`. The first is the one that the tree around `from` draws. */
+export function shortestPaths(graph: Graph, from: string, to: string, limit: number): string[][] {
   if (!graph.people.has(from) || !graph.people.has(to)) return []
-  const previous = new Map<string, string | null>([[from, null]])
+  const found = new Map<string, { depth: number; previous: string[] }>([[from, { depth: 0, previous: [] }]])
   const queue = [from]
-  for (let i = 0; i < queue.length && !previous.has(to); i++) {
-    const id = queue[i]!
+  for (const id of queue) {
+    const { depth } = found.get(id)!
+    if (depth >= (found.get(to)?.depth ?? Infinity)) break
     for (const { person } of neighborsOf(graph, id)) {
-      if (previous.has(person.id)) continue
-      previous.set(person.id, id)
-      queue.push(person.id)
+      const known = found.get(person.id)
+      if (!known) {
+        found.set(person.id, { depth: depth + 1, previous: [id] })
+        queue.push(person.id)
+      } else if (known.depth === depth + 1) known.previous.push(id)
     }
   }
-  if (!previous.has(to)) return []
-  const path: string[] = []
-  for (let id: string | null = to; id !== null; id = previous.get(id) ?? null) path.push(id)
-  return path.reverse()
+  const paths: string[][] = []
+  const walk = (id: string, rest: string[]) => {
+    if (paths.length >= limit) return
+    if (id === from) paths.push([id, ...rest])
+    else for (const before of found.get(id)?.previous ?? []) walk(before, [id, ...rest])
+  }
+  walk(to, [])
+  return paths
 }
 
 export type ChavrutaProblem = 'samePerson' | 'halfYears' | 'yearOrder' | 'yearRange' | 'overlap'

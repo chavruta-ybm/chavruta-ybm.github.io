@@ -1,5 +1,5 @@
 import { formatYears } from '../domain/hebrew'
-import { relation, type Kin } from '../domain/kinship'
+import { isAnother, relation, type Kin } from '../domain/kinship'
 import type { Chavruta, Person } from '../domain/types'
 import { fullName } from '../domain/search'
 import { t } from './text'
@@ -23,4 +23,12 @@ export function ageText(person: Person, other: Person, periods: Chavruta[]): str
 /** "אבא", "סבא", "דוד"…, or '' for whoever has no such name. */
 export function kinText(kin: Kin | undefined): string {
   return (kin && t.kin[kin.join('-')]) ?? ''
+}
+
+/** "אח של סבא של דוד", from the nearest first. */
+export function kinStepsText(steps: (Kin | null)[]): string {
+  return steps.map((kin, i) => {
+    const name = kin ? kinText(kin) : t.kinUnknown
+    return isAnother(kin, steps[i - 1]) ? t.another(name) : name
+  }).reverse().join(t.kinOf)
 }

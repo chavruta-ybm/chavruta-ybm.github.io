@@ -87,7 +87,7 @@ export const t = {
   kinIs: (name: string, kin: string, of: string) => `${name} הוא ${kin} של ${of}`,
   kinIsYours: (name: string, kin: string) => `${name} הוא ${kin} שלך`,
   youAreKin: (kin: string, of: string) => `אתה ${kin} של ${of}`,
-  kinOfKin: (names: string[]) => names.join(' של '), kinUnknown: 'חברותא',
+  kinOf: ' של ', another: (kin: string) => `${kin} אחר`, kinUnknown: 'חברותא',
   pathTitle: 'מה הקשר ביניהם?', pathIntro: 'בוחרים שני אנשים ורואים את שרשרת החברותות הקצרה ביניהם.',
   first: 'אדם ראשון', second: 'אדם שני',
   direct: 'למדו יחד כחברותא.', steps: (n: number) => `שרשרת של ${n} חברותות מחברת ביניהם.`,

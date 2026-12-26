@@ -67,7 +67,10 @@ in `.env.example` set, it runs in **shared mode** on Supabase: [docs/SETUP-SHARE
     `suggestions` for an admin (owner's decision). A trigger in `0006_corrections.sql` enforces it. Chavrutas are still open to all.
     For this the database knows who an account is (`members.person_id`): set once, on the first save of one's own details, and
     cleared only by an admin, under חברים והרשאות. "זה אני" by itself is still only in the browser.
-13. **Migrations are never edited once run.** Add a new numbered file. Tests run all of them in order.
+13. **Family names** (`kinship.ts`, owner's decisions): a brother is an equal, so two sons of one father are brothers only in the same machzor;
+    otherwise "בן אחר של אבא". A brother's father, brother and son are father, brother and nephew. A rabbi is a father to a student unless the machzorim
+    or the mark on the pair say otherwise. A link with a missing machzor is "חברותא". A test runs every chain of up to five and checks that both directions agree.
+14. **Migrations are never edited once run.** Add a new numbered file. Tests run all of them in order.
 
 ## Admin tools
 
