@@ -42,6 +42,7 @@ export const t = {
   approveFailed: 'האישור לא הצליח. אולי הפרטים השתנו בינתיים. בודקים שוב ומנסים.', dismissFailed: 'זה לא הצליח. אפשר לנסות שוב.',
   linkedTo: (name: string) => `בעץ: ${name}`, unlink: 'ביטול הקישור',
   confirmUnlink: (who: string, name: string) => `לבטל את הקישור בין ${who} לבין ${name}? בפעם הבאה שישמור את הפרטים שלו הוא יבחר מחדש.`,
+  fold: 'רק המפה', unfold: 'פרטים',
   cannotDeletePerson: 'כדי למחוק אדם צריך קודם למחוק את החברותות שלו.',
   confirmDeletePerson: (name: string) => `למחוק את ${name} מהעץ?`,
   confirmDeleteChavruta: 'למחוק את החברותא הזאת?',

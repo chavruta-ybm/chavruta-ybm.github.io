@@ -147,6 +147,7 @@ main { flex: 1; min-height: 0; overflow: auto; }
 /* Person panel */
 .panel { grid-column: 1; grid-row: 1; overflow: auto; padding: 22px 20px; display: flex; flex-direction: column; gap: 16px; background: var(--surface); border-inline-end: 1px solid var(--line); }
 .panel h2 { font-size: 1.7rem; }
+.panel .fold { display: none; }
 .chavrutot li { padding: 10px 0; border-top: 1px solid var(--line); }
 .chavrutot a { font-weight: 700; text-decoration: none; }
 .chavrutot a:hover { text-decoration: underline; }
@@ -232,6 +233,13 @@ legend { font-weight: 700; padding: 0 6px; }
   .tree { grid-column: 1; }
   .panel { grid-row: 2; border: 0; border-top: 1px solid var(--line); padding: 14px 16px; }
   .panel h2 { font-size: 1.4rem; }
+  .panel header { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 8px; }
+  .panel header p { grid-column: 1 / -1; grid-row: 2; }
+  .panel .fold { display: block; padding-inline: 10px; }
+  .explore:has(.folded) { grid-template-rows: minmax(0, 1fr) auto; }
+  .panel.folded { padding-block: 5px; }
+  .folded h2 { font-size: 1.1rem; }
+  .folded > :not(header), .folded header p { display: none; }
   .tree-controls { padding: 6px 12px; }
   .tree-zoom { inset-inline-start: 10px; bottom: 10px; }
   .tree-zoom .icon { display: none; } /* pinch instead */

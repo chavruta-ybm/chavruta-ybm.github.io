@@ -1,5 +1,5 @@
 import { select } from 'd3-selection'
-import { zoom, zoomIdentity, type ZoomBehavior } from 'd3-zoom'
+import { zoom, zoomIdentity, zoomTransform, type ZoomBehavior } from 'd3-zoom'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { buildGraph, neighborsOf, treeFrom } from '../domain/graph'
 import { currentHebrewYear, hebrewYear, formatYears } from '../domain/hebrew'
@@ -38,10 +38,15 @@ export function TreeView({ rootId }: { rootId: string }) {
   const viewport = useRef<HTMLDivElement>(null)
   const zoomer = useRef<ZoomBehavior<HTMLDivElement, unknown>>(null)
   const [view, setView] = useState({ x: 0, y: 0, k: 1 })
+  /** Nobody has moved the map since it was fitted. */
+  const fitted = useRef(false)
   useLayoutEffect(() => {
     const behavior = zoom<HTMLDivElement, unknown>()
       .scaleExtent([SMALLEST, 2])
-      .on('zoom', (e) => setView({ x: e.transform.x, y: e.transform.y, k: e.transform.k }))
+      .on('zoom', (e) => {
+        fitted.current = false
+        setView({ x: e.transform.x, y: e.transform.y, k: e.transform.k })
+      })
     zoomer.current = behavior
     const el = select(viewport.current!)
     el.call(behavior)
@@ -58,13 +63,21 @@ export function TreeView({ rootId }: { rootId: string }) {
     const k = Math.min(1.15, Math.max(smallest, Math.min(el.clientWidth / 2 / halfW, el.clientHeight / 2 / halfH)))
     const target = zoomIdentity.translate(el.clientWidth / 2, el.clientHeight / 2).scale(k)
     zoomer.current.transform(select(el), target)
+    fitted.current = smallest === READABLE
   }
   const latestFit = useRef(fit)
   latestFit.current = fit
   useLayoutEffect(() => latestFit.current(READABLE), [layout])
   useEffect(() => {
-    const observer = new ResizeObserver(() => latestFit.current(READABLE))
-    observer.observe(viewport.current!)
+    const el = viewport.current!
+    let { clientWidth: w, clientHeight: h } = el
+    const observer = new ResizeObserver(() => {
+      const [dx, dy] = [(el.clientWidth - w) / 2, (el.clientHeight - h) / 2]
+      ;[w, h] = [el.clientWidth, el.clientHeight]
+      if (fitted.current) latestFit.current(READABLE)
+      else if (dx || dy) select(el).call(zoomer.current!.transform, zoomTransform(el).translate(dx / zoomTransform(el).k, dy / zoomTransform(el).k))
+    })
+    observer.observe(el)
     return () => observer.disconnect()
   }, [])
   const zoomBy = (factor: number) => zoomer.current?.scaleBy(select(viewport.current!), factor)

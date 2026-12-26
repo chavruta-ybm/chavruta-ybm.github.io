@@ -9,7 +9,7 @@ import { go, to } from './router'
 import { Icon } from './Icon'
 import { t } from './text'
 
-export function PersonPanel({ person }: { person: Person }) {
+export function PersonPanel({ person, folded, onFold }: { person: Person; folded: boolean; onFold(folded: boolean): void }) {
   const app = useApp()
   const { graph, me } = app
   const neighbors = neighborsOf(graph, person.id)
@@ -28,9 +28,12 @@ export function PersonPanel({ person }: { person: Person }) {
   }
 
   return (
-    <aside className="panel">
+    <aside className={folded ? 'panel folded' : 'panel'}>
       <header>
         <h2>{fullName(person)}</h2>
+        <button className="fold" aria-expanded={!folded} onClick={() => onFold(!folded)}>
+          <Icon name={folded ? 'up' : 'down'} />{folded ? t.unfold : t.fold}
+        </button>
         <p className="muted">
           {[isMe && t.isMe, person.machzor && t.machzorN(person.machzor), t.count(neighbors.length)].filter(Boolean).join(' · ')}
         </p>

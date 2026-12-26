@@ -52,6 +52,8 @@ export function App({ store }: { store: Store }) {
   const [data, setData] = useState<Snapshot | null>(null)
   const [suggestions, setSuggestions] = useState<Suggestion[]>([])
   const [failed, setFailed] = useState(false)
+  /** On a phone: only the map, without the person's details below it. */
+  const [folded, setFolded] = useState(false)
   const [notice, setNotice] = useState('')
   const [question, setQuestion] = useState<{ text: string; yes: string; answer(yes: boolean): void } | null>(null)
   const [draft, setDraft] = useState<ChavrutaDraft | null>(null)
@@ -168,7 +170,7 @@ export function App({ store }: { store: Store }) {
       ) : (
         <main className="explore">
           <TreeView rootId={rootId} />
-          <PersonPanel person={graph.people.get(rootId)!} />
+          <PersonPanel person={graph.people.get(rootId)!} folded={folded} onFold={setFolded} />
         </main>
       )}
 
