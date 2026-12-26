@@ -1,6 +1,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import type { Chavruta, Person, Seder, Snapshot } from '../domain/types'
-import { ConflictError, type Activity, type AdminTools, type Change, type Contributor, type Corrections, type Member, type Session, type Store, type Suggestion } from './store'
+import { ConflictError, type Activity, type AdminTools, type Change, type Contributor, type Corrections, type Member, type Report, type Reports, type Session, type Store, type Suggestion } from './store'
 
 interface PersonRow {
   id: string
@@ -33,6 +33,14 @@ interface SuggestionRow {
   machzor: number | null
   suggested_by: string
   suggested_at: string
+}
+interface ReportRow {
+  id: string
+  chavruta_id: string | null
+  person_id: string | null
+  note: string
+  reported_by: string
+  reported_at: string
 }
 interface HistoryRow {
   id: number
@@ -181,6 +189,23 @@ export class SupabaseStore implements Store {
       })).sort((a, b) => a.at.localeCompare(b.at))
     },
     dismiss: (id) => this.remove('suggestions', id),
+  }
+
+  readonly reports: Reports = {
+    send: async (on, note) => {
+      const { error } = await this.db.from('reports').insert({ chavruta_id: 'chavruta' in on ? on.chavruta : null, person_id: 'person' in on ? on.person : null, note })
+      if (error) throw error
+    },
+    pending: async () => {
+      const rows = await this.all<ReportRow>('reports')
+      if (!rows.length) return []
+      const emails = await this.emails()
+      return rows.map((r): Report => ({
+        id: r.id, note: r.note, by: r.reported_by, email: emails.get(r.reported_by) ?? null, at: r.reported_at,
+        on: r.chavruta_id ? { chavruta: r.chavruta_id } : { person: r.person_id! },
+      })).sort((a, b) => a.at.localeCompare(b.at))
+    },
+    close: (id) => this.remove('reports', id),
   }
 
   /** By account. A member sees only their own. */

@@ -6,6 +6,7 @@ import { fullName } from '../domain/search'
 import type { Chavruta, Person } from '../domain/types'
 import { useApp } from './context'
 import { AddedBy } from './AddedBy'
+import { ReportButton } from './ReportButton'
 import { save } from './forms'
 import { ageText, detailsText, isNamed, kinText, whenText } from './period'
 import { go, to } from './router'
@@ -118,6 +119,7 @@ export function PersonPanel({ person, folded, onFold }: { person: Person; folded
                   aria-label={`${t.edit}: ${fullName(other)}, ${whenText(c)}`}>
                   <Icon name="edit" />{t.edit}
                 </button>}
+                <ReportButton on={{ chavruta: c.id }} what={`${t.pairOf(fullName(person), fullName(other))}, ${whenText(c)}`} />
                 <AddedBy row={c} of={`${fullName(other)}, ${whenText(c)}`} />
               </div>
             ))}
@@ -126,6 +128,7 @@ export function PersonPanel({ person, folded, onFold }: { person: Person; folded
       </ul>
 
       <footer>
+        <ReportButton key={`report ${person.id}`} words on={{ person: person.id }} what={detailsText(person)} />
         <AddedBy key={person.id} row={person} of={fullName(person)} />
         {!(isMe && direct) && !app.readOnly && <button className="quiet" onClick={() => app.editPerson(person)}><Icon name="edit" />{direct ? t.editPerson : t.suggestEdit}</button>}
         {app.admin && !app.readOnly && <button className="quiet" onClick={() => app.mergeInto(person)}><Icon name="merge" />{t.mergeOpen}</button>}

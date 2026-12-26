@@ -47,7 +47,7 @@ a { color: inherit; }
 .hint { background: var(--hint); padding: 8px 12px; border-radius: var(--radius); font-size: 0.95rem; }
 :focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; }
 
-button, input, select { font: inherit; color: inherit; }
+button, input, select, textarea { font: inherit; color: inherit; }
 button {
   min-height: 40px; padding: 6px 14px; border-radius: var(--radius); border: 1px solid var(--line);
   background: var(--surface); font-weight: 600; cursor: pointer; white-space: nowrap;
@@ -59,7 +59,7 @@ button.primary { background: var(--primary); border-color: var(--primary); color
 button.quiet { background: none; border-color: transparent; color: var(--muted); padding-inline: 8px; }
 button.quiet:hover { color: var(--ink); text-decoration: underline; }
 button.danger { color: var(--danger); }
-input:not([type='checkbox']), select {
+input:not([type='checkbox']), select, textarea {
   width: 100%; min-height: 42px; padding: 6px 10px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface);
 }
 input[type='checkbox'] { width: 18px; height: 18px; accent-color: var(--primary); }
@@ -174,8 +174,8 @@ main { flex: 1; min-height: 0; overflow: auto; }
 .verify .glyph { margin: 0; }
 .unverified { margin-inline-start: 8px; padding: 1px 8px; border-radius: 99px; background: var(--hint); font-size: 0.85rem; white-space: nowrap; }
 .period > span:first-child { flex: 1; }
-.who-added { min-width: 40px; }
-.who-added .glyph { margin: 0; }
+button.symbol { min-width: 38px; padding-inline: 6px; }
+.symbol .glyph { margin: 0; }
 .added-by { flex-basis: 100%; font-size: 0.9rem; color: var(--muted); }
 .added-by:empty { display: none; }
 .panel footer .added-by { order: 1; }
@@ -246,6 +246,9 @@ legend { font-weight: 700; padding: 0 6px; }
 .dialog-actions { display: flex; gap: 8px; }
 .question { margin-top: 20px; }
 .dialog-actions:not(.question) .danger { margin-inline-start: auto; }
+
+.changes .quote { white-space: pre-line; overflow-wrap: anywhere; }
+textarea { resize: vertical; }
 
 /* Statistics */
 .statistics h3 { margin: 12px 0 0; font-size: 1.2rem; font-weight: 800; }

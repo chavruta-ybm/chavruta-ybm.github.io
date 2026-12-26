@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { readFile, toBackup } from '../data/backup'
 import { enter, takeInvite } from '../data/invite'
 import { sampleData } from '../data/sample'
-import { ConflictError, isReadOnlyError, type Contributor, type Session, type Store, type Suggestion } from '../data/store'
+import { ConflictError, isReadOnlyError, type Contributor, type Report, type Session, type Store, type Suggestion } from '../data/store'
 import { onlyNew } from '../domain/additions'
 import { buildGraph, mostConnected } from '../domain/graph'
 import { fullName } from '../domain/search'
@@ -53,6 +53,7 @@ export function App({ store }: { store: Store }) {
   const [data, setData] = useState<Snapshot | null>(null)
   const [suggestions, setSuggestions] = useState<Suggestion[]>([])
   const [contributors, setContributors] = useState<Contributor[] | null>(null)
+  const [reports, setReports] = useState<Report[] | null>(null)
   const [readOnly, setReadOnly] = useState(false)
   const [othersChanges, setOthersChanges] = useState<number[]>([])
   const [seenChange, setSeenChange] = usePreference('seen-change')
@@ -69,14 +70,16 @@ export function App({ store }: { store: Store }) {
     try {
       const s = await enter(store)
       if (s.status === 'ready') {
-        const [loaded, waiting, changes, added, closed] = await Promise.all([
+        const [loaded, waiting, changes, added, closed, reported] = await Promise.all([
           store.load(), store.corrections?.pending() ?? [],
           // Only for a number in the menu: without it the app works all the same.
           (s.isAdmin && store.admin?.history(100, s.userId).catch((e: unknown) => { console.error(e); return [] })) || [],
           store.contributors?.().catch((e: unknown) => { console.error(e); return null }) ?? null,
           // If this fails the database still refuses, and says why.
           store.readOnly?.().catch((e: unknown) => { console.error(e); return false }) ?? false,
+          store.reports?.pending().catch((e: unknown) => { console.error(e); return null }) ?? null,
         ])
+        setReports(reported)
         setReadOnly(closed)
         setContributors(added)
         setOthersChanges(changes.map((c) => c.id))
@@ -134,7 +137,7 @@ export function App({ store }: { store: Store }) {
   const admin = (session.isAdmin && store.admin) || null
   const app: AppState = {
     admin,
-    store, session, data, graph, me: has(me), suggestions, contributors, readOnly, setMe,
+    store, session, data, graph, me: has(me), suggestions, reports, contributors, readOnly, setMe,
     news: admin ? othersChanges.filter((id) => id > Number(seenChange)).length : 0,
     seenChange: seenChange === null ? null : Number(seenChange), setSeenChange: (id) => setSeenChange(String(id)),
     change, notify: setNotice,
@@ -218,7 +221,7 @@ function Question({ text, yes, answer, onDone }: { text: string; yes: string; an
 
 function Menu({ app }: { app: AppState }) {
   const { store, data, session } = app
-  const waiting = app.admin ? app.suggestions.length : 0
+  const waiting = app.admin ? app.suggestions.length + (app.reports?.length ?? 0) : 0
   const details = useRef<HTMLDetailsElement>(null)
   const file = useRef<HTMLInputElement>(null)
   const run = (action: () => void) => () => {

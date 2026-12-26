@@ -16,7 +16,7 @@ export function AddedBy({ row, of }: { row: Person | Chavruta; of: string }) {
   const mine = row.createdBy !== null && session.status === 'ready' && session.userId === row.createdBy
   return (
     <>
-      <button className="quiet who-added" aria-expanded={open} aria-controls={id} aria-label={`${t.whoAdded} ${of}`} title={t.whoAdded} onClick={() => setOpen(!open)}>
+      <button className="quiet symbol" aria-expanded={open} aria-controls={id} aria-label={`${t.whoAdded} ${of}`} title={t.whoAdded} onClick={() => setOpen(!open)}>
         <Icon name="person" />
       </button>
       <span id={id} role="status" className="added-by">{open && (mine ? t.addedByMe : t.addedBy(person ? fullName(person) : who?.name || t.unknownMember))}</span>

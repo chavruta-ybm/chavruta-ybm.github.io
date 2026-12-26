@@ -83,6 +83,30 @@ export interface Suggestion {
   at: string
 }
 
+/** What a report is about: the id of one of them. */
+export type ReportOn = { chavruta: string } | { person: string }
+
+/** Somebody says that something in the tree is wrong. */
+export interface Report {
+  id: string
+  on: ReportOn
+  note: string
+  /** Account that reported it. */
+  by: string
+  /** Null when no longer a member. Only an admin is told. */
+  email: string | null
+  at: string
+}
+
+/** Shared mode: anyone tells the admins of a mistake, also in what is not about them. */
+export interface Reports {
+  send(on: ReportOn, note: string): Promise<void>
+  /** Your own that are waiting. For an admin, everybody's. Oldest first. */
+  pending(): Promise<Report[]>
+  /** Taking your own back, or an admin who has dealt with one. */
+  close(reportId: string): Promise<void>
+}
+
 /** Shared mode: everyone edits their own details, and suggests changes to others'. The database checks this too. */
 export interface Corrections {
   /** Says who this account is. False when it is already somebody else, or that person is another account's. */
@@ -150,6 +174,8 @@ export interface Store {
   contributors?(): Promise<Contributor[]>
   /** Shared mode only. Without it, everyone edits everything. */
   readonly corrections?: Corrections
+  /** Shared mode only. */
+  readonly reports?: Reports
   /** Shared mode only. */
   readonly admin?: AdminTools
 }

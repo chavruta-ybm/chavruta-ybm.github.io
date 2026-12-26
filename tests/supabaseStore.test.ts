@@ -130,3 +130,13 @@ test('viewing only is asked for, set, and known by the error of a change that wa
   expect([calls[1]!.url.pathname, JSON.parse(calls[1]!.body)]).toEqual(['/rest/v1/rpc/set_read_only', { on_now: false }])
   expect([{ message: 'read only' }, new Error('x'), null].map(isReadOnlyError)).toEqual([true, false, false])
 })
+
+test('a report is about a chavruta or a person, and comes with who sent it', async () => {
+  const { store, calls } = storeWith((url, init) => init.method === 'POST' ? null : url.pathname.endsWith('/members') ? [{ user_id: 'u', email: 'a@example.com' }]
+    : [{ id: '2', chavruta_id: null, person_id: 'p', note: 'b', reported_by: 'gone', reported_at: '2' }, { id: '1', chavruta_id: 'c', person_id: null, note: 'a', reported_by: 'u', reported_at: '1' }])
+  await store.reports.send({ chavruta: 'c' }, 'n')
+  await store.reports.send({ person: 'p' }, 'n')
+  expect(calls.map((c) => JSON.parse(c.body))).toEqual([{ chavruta_id: 'c', person_id: null, note: 'n' }, { chavruta_id: null, person_id: 'p', note: 'n' }])
+  expect(await store.reports.pending()).toEqual([
+    { id: '1', on: { chavruta: 'c' }, note: 'a', by: 'u', email: 'a@example.com', at: '1' }, { id: '2', on: { person: 'p' }, note: 'b', by: 'gone', email: null, at: '2' }])
+})

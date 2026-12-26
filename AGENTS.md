@@ -75,7 +75,9 @@ in `.env.example` set, it runs in **shared mode** on Supabase: [docs/SETUP-SHARE
 15. **A new person whose name is like one that is here** is warned about (`similarName` in `search.ts`): in the list, in the form, and by a question before saving.
     It is only a guess, so it never stops anyone, and it does not look at the machzor, which may be the mistake.
 16. **How much the site is used** is told to everyone in numbers only (`activity()` in the same file as the viewing-only switch). The history and the list of members stay for admins.
-17. **Migrations are never edited once run.** Add a new numbered file. Tests run all of them in order.
+17. **Anyone may report a mistake** to the admins, about a chavruta of others or a person (`0010_reports.sql`, `ReportButton.tsx`). It changes nothing by itself:
+    an admin deals with it in the page of the suggestions, where the menu's number counts both.
+18. **Migrations are never edited once run.** Add a new numbered file. Tests run all of them in order.
 
 ## Admin tools
 
@@ -87,7 +89,7 @@ make the same edits by hand.
 
 **Viewing only** (menu, admins): `set_read_only` in `0009_read_only_and_activity.sql` stops every change to the tree in the database, admins' too, and the app then says
 that the site is under maintenance and hides what changes it. Made for moving the data to the portal: turn it on first, and only then save the backup file, so that it has
-every change. Deal with the waiting suggestions before, since they are not in the file.
+every change. Deal with the waiting suggestions and reports before, since they are not in the file.
 
 Roles are `member`, `admin` and `blocked`, changed in the app under חברים והרשאות. Blocking keeps the
 row in `members`, so the invite link does not let that account back in. Deleting the row would. Nobody
@@ -152,7 +154,7 @@ against a stand-in API.
 
 **Live site:** https://chavruta-ybm.github.io/, published by GitHub Actions. The first
 address was https://chavruta-ybm.netlify.app. The Supabase project was created in December 2026.
-Migrations `0001` to `0009` have been run on it. Checked on the live project: without signing in, every
+Migrations `0001` to `0009` have been run on it, `0010` not yet. Checked on the live project: without signing in, every
 table and the admin functions refuse access.
 
 **In use** since 25 December 2026: members add chavrutas themselves, and the portal's list of names has been loaded. On 26 December the planned pairs of 5781 to 5785 were added: 656 chavrutas, all `unverified`, and 15 people.
