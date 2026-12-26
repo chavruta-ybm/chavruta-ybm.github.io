@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { Activity } from '../data/store'
-import { currentHebrewYear, hebrewYear } from '../domain/hebrew'
+import { currentHebrewYear, gematria, hebrewYear } from '../domain/hebrew'
 import { fullName } from '../domain/search'
 import { buildGraph } from '../domain/graph'
-import { groupsOf, type Group } from '../domain/groups'
+import { dynastyOf, generations, LAST_GAP } from '../domain/generations'
 import { suggestFor } from '../domain/suggest'
 import { statistics, timeline, type Day, type Pair, type Ranked } from '../domain/statistics'
 import type { Person, Snapshot } from '../domain/types'
@@ -114,36 +114,41 @@ function UseOfSite({ activity }: { activity: Activity }) {
   )
 }
 
-const GROUPS = 6
+/** From father to son: each with his machzor, in one line that goes on below. */
+const Dynasty = ({ people, me }: { people: Person[]; me: string | null }) => (
+  <ol className="dynasty">
+    {people.map((p) => <li key={p.id}><a className={p.id === me ? 'mine' : undefined} href={to.tree(p.id)}>{fullName(p)} <small>{t.machzorN(p.machzor!)}</small></a></li>)}
+  </ol>
+)
 
-function Groups({ data, me }: { data: Snapshot; me: string | null }) {
-  const { groups, bridges, inside } = useMemo(() => groupsOf(buildGraph(data)), [data])
-  const [all, setAll] = useState(false)
-  if (groups.length < 2) return null
-  const isMine = (g: Group) => g.people.some((p) => p.id === me)
-  const most = groups[0]!.people.length
-  const shown = groups.filter((g, i) => all || i < GROUPS || isMine(g))
+const MACHZORIM = 6
+
+function Generations({ data, me }: { data: Snapshot; me: string | null }) {
+  const graph = useMemo(() => buildGraph(data), [data])
+  const g = useMemo(() => generations(graph), [graph])
+  const mine = useMemo(() => (me ? dynastyOf(graph, me) : []), [graph, me])
+  const [chosen, setChosen] = useState<number | null>(null)
+  if (!g.gaps.length) return null
+  const myMachzor = data.people.find((p) => p.id === me)?.machzor
+  const all = [...g.machzorim.keys()]
+  const busiest = all.reduce((best, m) => (g.machzorim.get(m)!.length > g.machzorim.get(best)!.length ? m : best))
+  const machzor = [chosen, myMachzor].find((m) => typeof m === 'number' && g.machzorim.has(m)) ?? busiest
+  const others = g.machzorim.get(machzor)!
+  const inIt = g.dynasty.some((p) => p.id === me)
   return (
     <>
-      <h3>{t.statGroups}</h3>
-      <p>{t.groupsIntro(Math.round(inside * 100))}</p>
+      <h3>{t.statGenerations}</h3>
       <div className="stats">
-        <section className="stat wide groups">
-          {shown.map((g) => (
-            <details key={g.people[0]!.id} className={isMine(g) ? 'mine' : undefined}>
-              <summary>
-                <span className="whom">{t.groupOf(fullName(g.people[0]!))} {isMine(g) && <small className="tag">{t.myGroup}</small>}</span>
-                <span className="amount">{[t.peopleN(g.people.length), g.machzorim && t.machzorimRange(...g.machzorim)].filter(Boolean).join(' · ')}</span>
-                <span className="bar-room" aria-hidden="true"><span className="bar" style={{ width: `${(g.people.length / most) * 100}%` }} /></span>
-              </summary>
-              <p className="muted">{t.groupPairs(g.pairs)}</p>
-              <ul className="names">{g.people.map((p) => <li key={p.id}>{personLink(p)}</li>)}</ul>
-            </details>
-          ))}
-          {shown.length < groups.length && <button onClick={() => setAll(true)}>{t.moreGroups(groups.length - shown.length)}</button>}
-          <p className="muted">{t.groupsNote}</p>
-        </section>
-        {bridges.length > 0 && <Card title={t.statBridges}><Ranking rows={bridges.map((b) => ({ of: b.of, n: b.groups.length }))} amount={t.inGroups}>{personLink}</Ranking></Card>}
+        {g.dynasty.length > 2 && <Card wide title={t.statDynasty} note={inIt ? t.myDynasty : undefined}><p>{t.dynastyIntro(g.dynasty.length)}</p><Dynasty people={g.dynasty} me={me} /></Card>}
+        {mine.length > 2 && !inIt && <Card wide title={t.statMyDynasty}><Dynasty people={mine} me={me} /></Card>}
+        {g.variety.length > 0 && <Card title={t.statVariety}><Ranking rows={g.variety} amount={t.machzorimN}>{personLink}</Ranking></Card>}
+        {g.mentors.length > 0 && <Card title={t.statMentors}><Ranking rows={g.mentors} amount={t.youngerN}>{personLink}</Ranking></Card>}
+        <Card title={t.statGaps}><Bars rows={g.gaps} name={(n) => t.gapN(n, n === LAST_GAP)} id={(n) => n} /></Card>
+        <Card title={t.statMachzor}>
+          <label className="pick">{t.machzorPick} <select value={machzor} onChange={(e) => setChosen(Number(e.target.value))}>{[...all].reverse().map((m) => <option key={m} value={m}>{gematria(m)}</option>)}</select></label>
+          <p>{t.machzorMost(others[0]!.n, others[0]!.of, others[0]!.of === machzor)}</p>
+          <Bars rows={others.slice(0, MACHZORIM)} name={(m) => t.machzorN(m)} id={(m) => m} />
+        </Card>
       </div>
     </>
   )
@@ -234,7 +239,7 @@ export function StatsView() {
         {s.topics.length > 0 && <Card title={t.statTopics}><Bars rows={s.topics} name={(x) => x} id={(x) => x} /></Card>}
       </div>
 
-      <Groups data={counted} me={me} />
+      <Generations data={counted} me={me} />
       <Suggestions data={data} me={me} />
 
       {activity && <UseOfSite activity={activity} />}
