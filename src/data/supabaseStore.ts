@@ -236,7 +236,7 @@ export class SupabaseStore implements Store {
     // Row-level security hides a forbidden row instead of failing, so ask what was deleted.
     const { data, error } = await this.db.from(table).delete().eq('id', id).select('id')
     if (error) throw error
-    if (!data.length) throw new Error('not allowed, or already deleted')
+    if (!data.length) throw new ConflictError('not allowed, or already deleted')
   }
 
   private async all<T>(table: string, key = 'id'): Promise<T[]> {

@@ -79,7 +79,8 @@ export const t = {
     overlap: 'החברותא הזאת כבר רשומה לשנים ולסדר האלה.',
   } as Record<ChavrutaProblem, string>,
 
-  unverified: 'לא מאומת', verify: 'לאמת', verifyYes: 'כן, למדנו יחד',
+  unverified: 'לא מאומת', verifyYes: 'כן, למדנו יחד', denyYes: 'לא למדנו יחד', didYou: 'למדתם יחד?',
+  confirmDeny: (partner: string, when: string) => `לא למדת עם ${partner}? ${when}. החברותא הזאת תוסר מהעץ.`,
   confirmVerify: (partner: string, when: string) => `למדת עם ${partner}? ${when}`,
   overlapUnverified: 'החברותא הזאת כבר רשומה, אבל עוד לא מאומתת. כל אחד מהשניים יכול לאמת אותה: לוחצים "לאמת" לידה ברשימת החברותות שלו.',
 

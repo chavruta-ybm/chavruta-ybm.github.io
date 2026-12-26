@@ -117,16 +117,33 @@ test('confirming a planned pair can be undone, also when the history is from bef
   expect(await marks()).toEqual([])
 
   await pair(22, P1, P2, 5784)
-  await db.as(MEMBER, `update chavrutot set unverified = true where id = '${uuid(22)}'`)
+  await db.as(ADMIN, `update chavrutot set unverified = true where id = '${uuid(22)}'`)
   await db.as(OTHER, `update chavrutot set unverified = false where id = '${uuid(22)}'`) // any member may confirm
   expect(await marks()).toEqual([false])
   await db.as(ADMIN, `select undo_change(${await lastChange()})`)
   expect(await marks()).toEqual([true])
 })
 
+test('any member may deny an unconfirmed pair, and nobody can do so to a confirmed one', async () => {
+  await pair(21, P1, P2, 5784)
+  await pair(22, P1, P3, 5784)
+  await db.as(ADMIN, `update chavrutot set unverified = true where id = '${uuid(21)}'`)
+  const left = async () => (await db.as(ADMIN, 'select id from chavrutot order by id')).rows.map((r) => r.id)
+
+  await db.as(OTHER, `delete from chavrutot where id = '${uuid(22)}'`) // confirmed, and someone else's
+  await expect(db.as(OTHER, `update chavrutot set unverified = true where id = '${uuid(22)}'`)).rejects.toThrow(/only an admin/)
+  expect(await left()).toEqual([uuid(21), uuid(22)])
+  await db.as(OTHER, `update chavrutot set topic = 'x' where id = '${uuid(21)}'`) // still open to edits as it is
+
+  await db.as(OTHER, `delete from chavrutot where id = '${uuid(21)}'`)
+  expect(await left()).toEqual([uuid(22)])
+  await db.as(ADMIN, `select undo_change(${await lastChange()})`)
+  expect((await db.as(ADMIN, `select unverified from chavrutot where id = '${uuid(21)}'`)).rows).toEqual([{ unverified: true }])
+})
+
 test('a merged row is unverified only if both were', async () => {
   for (const [id, a, b, year] of [[21, P2, P3, 5783], [22, P1, P2, 5783], [23, P2, P3, 5785], [24, P1, P2, 5785]] as const) await pair(id, a, b, year)
-  await db.as(MEMBER, `update chavrutot set unverified = true where id <> '${uuid(21)}'`)
+  await db.as(ADMIN, `update chavrutot set unverified = true where id <> '${uuid(21)}'`)
   await db.as(ADMIN, `select merge_people('${P3}', '${P1}')`)
   expect((await db.as(ADMIN, 'select from_year, unverified from chavrutot order by from_year')).rows).toEqual([{ from_year: 5783, unverified: false }, { from_year: 5785, unverified: true }])
 })

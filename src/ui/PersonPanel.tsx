@@ -21,12 +21,17 @@ export function PersonPanel({ person, folded, onFold }: { person: Person; folded
   const direct = editsNow(app.store, app.session, me, person.id)
   const mySuggestion = !app.admin && app.suggestions.find((s) => s.person.id === person.id)
 
-  /** Only one of the two can say that it happened, from either one's page. */
+  /** Only one of the two can say whether it happened, from either one's page. */
   const mine = (c: Chavruta) => me !== null && (c.personA === me || c.personB === me)
 
+  const partnerIn = (c: Chavruta) => fullName(graph.people.get(c.personA === me ? c.personB : c.personA)!)
+
+  async function deny(c: Chavruta) {
+    if (await app.confirm(t.confirmDeny(partnerIn(c), whenText(c)), t.denyYes)) await app.change(() => app.store.deleteChavruta(c.id), t.deleteFailed)
+  }
+
   async function verify(c: Chavruta) {
-    const partner = graph.people.get(c.personA === me ? c.personB : c.personA)!
-    if (!(await app.confirm(t.confirmVerify(fullName(partner), whenText(c)), t.verifyYes))) return
+    if (!(await app.confirm(t.confirmVerify(partnerIn(c), whenText(c)), t.verifyYes))) return
     const failure = await save(app, { chavrutot: [{ ...c, unverified: false }] })
     if (failure) app.notify(failure)
   }
@@ -88,7 +93,10 @@ export function PersonPanel({ person, folded, onFold }: { person: Person; folded
                   {c.unverified && <span className="unverified">{t.unverified}</span>}
                 </span>
                 {c.unverified && mine(c) && (
-                  <button className="verify" onClick={() => void verify(c)} aria-label={`${t.verify}: ${fullName(other)}, ${whenText(c)}`}><Icon name="check" />{t.verify}</button>
+                  <span className="verify" role="group" aria-label={`${t.didYou} ${fullName(other)}, ${whenText(c)}`}>
+                    <button onClick={() => void verify(c)} aria-label={t.verifyYes} title={t.verifyYes}><Icon name="check" /></button>
+                    <button onClick={() => void deny(c)} aria-label={t.denyYes} title={t.denyYes}><Icon name="close" /></button>
+                  </span>
                 )}
                 <button className="quiet" onClick={() => app.editChavruta({ existing: c })}
                   aria-label={`${t.edit}: ${fullName(other)}, ${whenText(c)}`}>

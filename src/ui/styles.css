@@ -163,8 +163,14 @@ main { flex: 1; min-height: 0; overflow: auto; }
 .chavrutot a:hover { text-decoration: underline; }
 .period { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .age { margin-inline-start: 8px; font-size: 0.92rem; color: var(--muted); }
+.verify { display: inline-flex; overflow: hidden; border: 1px solid var(--branch); border-radius: 99px; background: var(--surface); }
+.verify button { display: grid; place-items: center; width: 44px; height: 36px; padding: 0; border: 0; border-radius: 0; background: none; color: var(--teal); }
+.verify button + button { border-inline-start: 1px solid var(--line); color: var(--danger); }
+.verify button:hover { background: var(--hint); }
+.verify button:focus-visible { outline-offset: -3px; }
+.verify .glyph { margin: 0; }
 .unverified { margin-inline-start: 8px; padding: 1px 8px; border-radius: 99px; background: var(--hint); font-size: 0.85rem; white-space: nowrap; }
-.period > span { flex: 1; }
+.period > span:first-child { flex: 1; }
 .period button { min-height: 32px; padding-block: 2px; font-size: 0.9rem; }
 .panel footer { margin-top: auto; display: flex; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 8px; }
 
