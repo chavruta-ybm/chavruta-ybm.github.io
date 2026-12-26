@@ -25,6 +25,8 @@ export function kinText(kin: Kin | undefined): string {
   return (kin && t.kin[kin.join('-')]) ?? ''
 }
 
+export const isNamed = (kin: Kin): boolean => kinText(kin) !== ''
+
 /** "אח של סבא של דוד", from the nearest first. */
 export function kinStepsText(steps: (Kin | null)[]): string {
   return steps.map((kin, i) => {

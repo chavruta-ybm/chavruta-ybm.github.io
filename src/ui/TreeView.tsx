@@ -7,7 +7,7 @@ import { layoutTree, NODE_H, NODE_W, type Point } from '../domain/layout'
 import { kinOf } from '../domain/kinship'
 import { fullName } from '../domain/search'
 import { useApp } from './context'
-import { kinText } from './period'
+import { isNamed, kinText } from './period'
 import { go, to } from './router'
 import { t } from './text'
 
@@ -19,13 +19,14 @@ const SMALLEST = 0.04
 const FAR = 0.5
 
 export function TreeView({ rootId }: { rootId: string }) {
-  const { data } = useApp()
+  const { data, graph: allYears } = useApp()
   const [year, setYear] = useState<number | null>(null)
   const [depth, setDepth] = useState(2)
 
   const graph = useMemo(() => buildGraph(data, year), [data, year])
   const tree = useMemo(() => treeFrom(graph, rootId, depth), [graph, rootId, depth])
-  const kin = useMemo(() => kinOf(tree, graph), [tree, graph])
+  // By all the years also when one is chosen, as in the panel and in "מה הקשר?".
+  const kin = useMemo(() => kinOf(allYears, rootId, isNamed), [allYears, rootId])
   const layout = useMemo(() => layoutTree(tree), [tree])
   const positions = useGlide(layout.positions, tree.nodes)
 

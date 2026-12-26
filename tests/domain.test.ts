@@ -1,4 +1,4 @@
-import { kinStepsText, kinText } from '../src/ui/period'
+import { isNamed, kinStepsText, kinText } from '../src/ui/period'
 import { kinAlong, kinOf, kinSteps } from '../src/domain/kinship'
 import { describe, expect, test } from 'vitest'
 import { fromBackup, readFile, toBackup } from '../src/data/backup'
@@ -252,11 +252,19 @@ describe('kinship', () => {
       chavrutot: ids.slice(1).map((id, i) => ({ ...pair(ids[i]!, id, 5780), sameShiur: equals.includes(i) })),
     }
     const g = buildGraph(data)
-    const kin = kinOf(treeFrom(g, 'p0', 9), g)
+    const kin = kinOf(g, 'p0', isNamed)
     // Along a chain it is the same as in the tree.
     expect(ids.slice(1).map((_, i) => kinAlong(ids.slice(0, i + 2), g))).toEqual(ids.slice(1).map((id) => kin.get(id)))
     return ids.slice(1).map((id) => kinText(kin.get(id)))
   }
+  test('of two chains as short, the badge is by the one that gives a name', () => {
+    const machzorim = { a: 50, b: 45, c: 50, d: 47 }
+    const g = buildGraph({
+      people: Object.entries(machzorim).map(([id, machzor]) => ({ ...person(id), machzor })),
+      chavrutot: [pair('a', 'b', 5780), pair('b', 'd', 5780), pair('a', 'c', 5780), pair('c', 'd', 5780)],
+    })
+    expect(kinText(kinOf(g, 'a', isNamed).get('d'))).toBe('אבא')
+  })
   test('fathers and sons, four generations each way and no name after that', () => {
     expect(line([50, 48, 45, 40, 35, 30])).toEqual(['אבא', 'סבא', 'סבא רבה', 'סבא רבה־רבה', ''])
     expect(line([30, 35, 40, 45, 48, 50])).toEqual(['בן', 'נכד', 'נין', 'חימש', ''])

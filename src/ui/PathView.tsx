@@ -4,7 +4,7 @@ import { kinSteps } from '../domain/kinship'
 import { fullName } from '../domain/search'
 import { useApp } from './context'
 import { PersonPicker } from './PersonPicker'
-import { kinStepsText, kinText, whenText } from './period'
+import { isNamed, kinStepsText, whenText } from './period'
 import { go, to } from './router'
 import { t } from './text'
 
@@ -70,7 +70,7 @@ function connection(graph: Graph, first: string, second: string, me: string | nu
   const [from, to] = second === me ? [second, first] : [first, second]
   const name = (id: string) => fullName(graph.people.get(id)!)
   const options = shortestPaths(graph, from, to, MOST_PATHS).flatMap((chain) =>
-    [chain, [...chain].reverse()].map((way) => ({ chain, way, kin: kinSteps(way, graph, (k) => kinText(k) !== '') })))
+    [chain, [...chain].reverse()].map((way) => ({ chain, way, kin: kinSteps(way, graph, isNamed) })))
   const oneName = options.find((o) => o.kin.length === 1)
   // In several names, only the first way: from you, or from the first of the two.
   const best = oneName ?? options.filter((o) => o.way === o.chain).sort((x, y) => x.kin.length - y.kin.length)[0]

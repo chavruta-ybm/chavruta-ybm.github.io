@@ -1,4 +1,4 @@
-import type { Graph, Tree } from './graph'
+import type { Graph } from './graph'
 import type { Chavruta, Person } from './types'
 
 /**
@@ -62,15 +62,39 @@ function nextPlace(from: Place | undefined, graph: Graph, a: string, b: string):
   }
 }
 
-/** What everyone in the tree is to whoever is in the middle, along the lines of the tree. */
-export function kinOf(tree: Tree, graph: Graph): Map<string, Kin> {
-  const places = new Map([[tree.root.id, start]])
-  for (const { id, parent } of tree.nodes.values()) { // parents come before their children
-    const place = parent ? nextPlace(places.get(parent), graph, parent, id) : undefined
-    if (place) places.set(id, place)
+/**
+ * What everyone connected to `center` is to him. By every chain that is as short: one of them may
+ * give a name where another gives none.
+ */
+export function kinOf(graph: Graph, center: string, hasName: (kin: Kin) => boolean): Map<string, Kin> {
+  const found = new Map([[center, { depth: 0, places: new Map([['', start]]) }]])
+  const queue = [center]
+  const level = (p: Person | null) => p && `${p.machzor}${p.isRabbi ? 'r' : ''}`
+  for (const id of queue) {
+    const { depth, places } = found.get(id)!
+    for (const other of graph.adjacency.get(id)?.keys() ?? []) {
+      if (!found.has(other)) {
+        found.set(other, { depth: depth + 1, places: new Map() })
+        queue.push(other)
+      }
+      const next = found.get(other)!
+      if (next.depth !== depth + 1) continue
+      for (const from of places.values()) {
+        const place = nextPlace(from, graph, id, other)
+        if (!place) continue
+        const key = [place.kin, level(place.below), ...place.above.map(level)].join('|') // two that go on alike are one
+        if (!next.places.has(key)) next.places.set(key, place)
+      }
+    }
   }
-  places.delete(tree.root.id)
-  return new Map([...places].map(([id, { kin }]) => [id, kin]))
+  found.delete(center)
+  const kin = new Map<string, Kin>()
+  for (const [id, { places }] of found) {
+    const kins = [...places.values()].map((p) => p.kin)
+    const best = kins.find(hasName) ?? kins[0]
+    if (best) kin.set(id, best)
+  }
+  return kin
 }
 
 /** What the last one in a chain of chavrutas is to the first. */
