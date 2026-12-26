@@ -209,7 +209,7 @@ export function StatsView() {
       <div className="stats">
         {web && (
           <Card wide title={t.statFarthest} note={web.farthest.pairs > 1 ? t.farthestMore(web.farthest.pairs - 1) : undefined}>
-            <a className="chain" href={to.path(web.farthest.of[0].id, web.farthest.of[1].id)}>
+            <a className="farthest" href={to.path(web.farthest.of[0].id, web.farthest.of[1].id)}>
               <span>{fullName(web.farthest.of[0])}</span>
               <span className="links" aria-hidden="true">{Array.from({ length: Math.max(0, web.farthest.links - 1) }, (_, i) => <i key={i} />)}</span>
               <span>{fullName(web.farthest.of[1])}</span>

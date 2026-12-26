@@ -269,10 +269,10 @@ textarea { resize: vertical; }
 .stat a { font-weight: 700; text-decoration: none; }
 .stat a:hover { text-decoration: underline; }
 .stat > .muted { font-size: 0.9rem; }
-.chain { display: flex; align-items: center; gap: 10px; }
-.chain > span:not(.links) { padding: 6px 12px; border: 2px solid var(--teal); border-radius: 10px; }
-.chain .links { display: flex; flex: 1; align-items: center; justify-content: space-evenly; min-width: 30px; height: 12px; background: linear-gradient(var(--branch), var(--branch)) center / 100% 2px no-repeat; }
-.chain i { width: 10px; height: 10px; border: 2px solid var(--surface); border-radius: 50%; background: var(--teal); box-sizing: content-box; }
+.farthest { display: flex; align-items: center; gap: 10px; }
+.farthest > span:not(.links) { padding: 6px 12px; border: 2px solid var(--teal); border-radius: 10px; }
+.farthest .links { display: flex; flex: 1; align-items: center; justify-content: space-evenly; min-width: 30px; height: 12px; background: linear-gradient(var(--branch), var(--branch)) center / 100% 2px no-repeat; }
+.farthest i { width: 10px; height: 10px; border: 2px solid var(--surface); border-radius: 50%; background: var(--teal); box-sizing: content-box; }
 .ranking li { display: grid; grid-template-columns: 28px 1fr auto; gap: 4px 10px; align-items: center; padding: 8px 0; }
 .ranking li + li { border-top: 1px solid var(--line); }
 .place { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--bg); font-size: 0.9rem; font-weight: 700; }
