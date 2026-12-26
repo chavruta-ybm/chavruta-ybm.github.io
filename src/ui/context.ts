@@ -14,6 +14,8 @@ export interface AppState {
   me: string | null
   /** Changes to people's details that wait for an admin: your own, or everybody's for an admin. */
   suggestions: Suggestion[]
+  /** Nobody can change the tree for now, so what changes it is not offered. */
+  readOnly: boolean
   /** Who added what is in the tree. Null when that is not known here: on one device, or if it did not load. */
   contributors: Contributor[] | null
   /** For an admin: how many changes others made since the admin last looked at them, on this device. */

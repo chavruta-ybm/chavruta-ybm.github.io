@@ -226,6 +226,9 @@ fieldset > button { justify-self: start; }
 legend { font-weight: 700; padding: 0 6px; }
 .field { display: grid; gap: 4px; min-width: 0; position: relative; }
 .label { font-weight: 600; }
+.similar { display: flex; flex-wrap: wrap; gap: 8px; }
+.similar p { flex-basis: 100%; }
+.similar button { white-space: normal; }
 .check { display: flex; align-items: center; gap: 8px; min-height: 42px; font-weight: 600; }
 /* Radio buttons drawn as chips; the real input stays for keyboard and screen readers. */
 .choice { display: flex; flex-wrap: wrap; gap: 6px; }

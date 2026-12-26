@@ -25,12 +25,12 @@ export function SuggestionsView({ admin }: { admin: AdminTools }) {
               <p className="muted">{time.format(new Date(s.at))} · <bdi>{s.email ?? t.unknownMember}</bdi></p>
               <p>{t.now} <a href={to.tree(current.id)}>{detailsText(current)}</a></p>
               <p>{t.proposed} <strong>{detailsText(s.person)}</strong></p>
-              <div className="actions">
+              {!app.readOnly && <div className="actions">
                 <button className="primary" aria-label={`${t.approve}: ${fullName(s.person)}`}
                   onClick={() => void app.change(() => admin.approve(s, current), t.approveFailed)}><Icon name="check" />{t.approve}</button>
                 <button aria-label={`${t.reject}: ${fullName(s.person)}`}
                   onClick={() => void app.change(() => store.corrections!.dismiss(s.id), t.dismissFailed)}><Icon name="close" />{t.reject}</button>
-              </div>
+              </div>}
             </li>
           )
         })}

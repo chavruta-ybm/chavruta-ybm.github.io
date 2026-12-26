@@ -1,12 +1,12 @@
 import { useId, useState, type FormEvent } from 'react'
-import { canDelete, ConflictError, editsNow } from '../data/store'
+import { canDelete, ConflictError, editsNow, isReadOnlyError } from '../data/store'
 import { chavrutaProblem, orderedPair, rowPerSeder } from '../domain/graph'
 import { currentHebrewYear, gematria, hebrewYear, parseNumeral } from '../domain/hebrew'
-import { fullName, sameName } from '../domain/search'
+import { fullName, sameName, similarName } from '../domain/search'
 import { SEDARIM, type Person, type Seder, type Snapshot } from '../domain/types'
 import { useApp, type AppState, type ChavrutaDraft } from './context'
 import { Dialog } from './Dialog'
-import { ageText } from './period'
+import { ageText, detailsText } from './period'
 import { PersonPicker } from './PersonPicker'
 import { go, to } from './router'
 import { Icon } from './Icon'
@@ -17,6 +17,7 @@ export async function save(app: AppState, rows: Partial<Snapshot>): Promise<stri
   let problem = t.saveFailed
   const ok = await app.change(() => app.store.save(rows).catch((e: unknown) => {
     if (e instanceof ConflictError) problem = t.conflict
+    if (isReadOnlyError(e)) problem = t.readOnly
     throw e
   }))
   return ok ? null : problem
@@ -43,9 +44,25 @@ function MachzorField({ value, onChange }: { value: number | null; onChange(valu
   )
 }
 
-function PersonFields({ person, onChange }: { person: Person; onChange(p: Person): void }) {
+const MOST_SIMILAR = 4
+
+/** People already here whom a new person may be, by a name that is alike. */
+const similarTo = (person: Person, people: Person[]) => people.filter((p) => p.id !== person.id && similarName(p, person)).slice(0, MOST_SIMILAR)
+
+/** Asks before adding a new person who may be here already. True to go on. */
+export async function reallyNew(app: AppState, fresh: Person[]): Promise<boolean> {
+  for (const person of fresh) {
+    const similar = similarTo(person, app.data.people)
+    if (similar.length && !(await app.confirm(t.confirmNew(detailsText(person), similar.map(detailsText)), t.newYes))) return false
+  }
+  return true
+}
+
+/** `onPick` for a new person: whoever is already here can be chosen instead. */
+function PersonFields({ person, onChange, onPick }: { person: Person; onChange(p: Person): void; onPick?(id: string): void }) {
   const { data } = useApp()
-  const twin = data.people.find((p) => p.id !== person.id && sameName(p, person.firstName, person.lastName))
+  const similar = onPick ? similarTo(person, data.people) : []
+  const twin = !onPick && data.people.find((p) => p.id !== person.id && sameName(p, person.firstName, person.lastName))
   return (
     <>
       <div className="pair">
@@ -62,6 +79,12 @@ function PersonFields({ person, onChange }: { person: Person; onChange(p: Person
           onChange={(e) => onChange({ ...person, isRabbi: e.target.checked })} /> {t.rabbi}</label>
       </div>
       {twin && <p className="hint">{t.sameName([fullName(twin), twin.machzor && t.machzorN(twin.machzor)].filter(Boolean).join(', '))}</p>}
+      {similar.length > 0 && (
+        <div className="hint similar" role="status">
+          <p>{t.similar}</p>
+          {similar.map((p) => <button type="button" key={p.id} onClick={() => onPick!(p.id)}>{t.itIs(detailsText(p))}</button>)}
+        </div>
+      )}
     </>
   )
 }
@@ -82,7 +105,7 @@ export function SideField({ label, side, onChange }: { label: string; side: Side
   return (
     <fieldset>
       <legend>{label}: {t.newPerson}</legend>
-      <PersonFields person={side.fresh} onChange={(fresh) => onChange({ id: null, fresh })} />
+      <PersonFields person={side.fresh} onChange={(fresh) => onChange({ id: null, fresh })} onPick={(id) => onChange({ id, fresh: null })} />
       <button type="button" className="quiet" onClick={() => onChange({ id: null, fresh: null })}>{t.change}</button>
     </fieldset>
   )
@@ -175,6 +198,7 @@ export function ChavrutaForm({ draft, onClose }: { draft: ChavrutaDraft; onClose
       if (wrong === 'overlap') return setProblem(where + (pairRows.some((c) => c.unverified && c.seder === row.seder) ? t.overlapUnverified : t.problems.overlap))
       if (wrong) return setProblem(t.problems[wrong])
     }
+    if (!(await reallyNew(app, fresh))) return
     setBusy(true)
     // The mark is about the two people, so their other periods follow it.
     const others = pairRows.filter((c) => c.id !== existing?.id && c.sameShiur !== equals).map((c) => ({ ...c, sameShiur: equals }))

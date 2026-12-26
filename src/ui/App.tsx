@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { readFile, toBackup } from '../data/backup'
 import { enter, takeInvite } from '../data/invite'
 import { sampleData } from '../data/sample'
-import { ConflictError, type Contributor, type Session, type Store, type Suggestion } from '../data/store'
+import { ConflictError, isReadOnlyError, type Contributor, type Session, type Store, type Suggestion } from '../data/store'
 import { onlyNew } from '../domain/additions'
 import { buildGraph, mostConnected } from '../domain/graph'
 import { fullName } from '../domain/search'
@@ -53,6 +53,7 @@ export function App({ store }: { store: Store }) {
   const [data, setData] = useState<Snapshot | null>(null)
   const [suggestions, setSuggestions] = useState<Suggestion[]>([])
   const [contributors, setContributors] = useState<Contributor[] | null>(null)
+  const [readOnly, setReadOnly] = useState(false)
   const [othersChanges, setOthersChanges] = useState<number[]>([])
   const [seenChange, setSeenChange] = usePreference('seen-change')
   const [failed, setFailed] = useState(false)
@@ -68,12 +69,15 @@ export function App({ store }: { store: Store }) {
     try {
       const s = await enter(store)
       if (s.status === 'ready') {
-        const [loaded, waiting, changes, added] = await Promise.all([
+        const [loaded, waiting, changes, added, closed] = await Promise.all([
           store.load(), store.corrections?.pending() ?? [],
           // Only for a number in the menu: without it the app works all the same.
           (s.isAdmin && store.admin?.history(100, s.userId).catch((e: unknown) => { console.error(e); return [] })) || [],
           store.contributors?.().catch((e: unknown) => { console.error(e); return null }) ?? null,
+          // If this fails the database still refuses, and says why.
+          store.readOnly?.().catch((e: unknown) => { console.error(e); return false }) ?? false,
         ])
+        setReadOnly(closed)
         setContributors(added)
         setOthersChanges(changes.map((c) => c.id))
         setData(loaded)
@@ -106,8 +110,8 @@ export function App({ store }: { store: Store }) {
       await action()
     } catch (e) {
       console.error(e)
-      if (failure) setNotice(failure)
-      if (e instanceof ConflictError) await refresh() // so that opening it again shows the new version
+      if (failure && !isReadOnlyError(e)) setNotice(failure)
+      if (e instanceof ConflictError || isReadOnlyError(e)) await refresh() // so that opening it again shows the new version
       return false
     }
     await refresh()
@@ -130,7 +134,7 @@ export function App({ store }: { store: Store }) {
   const admin = (session.isAdmin && store.admin) || null
   const app: AppState = {
     admin,
-    store, session, data, graph, me: has(me), suggestions, contributors, setMe,
+    store, session, data, graph, me: has(me), suggestions, contributors, readOnly, setMe,
     news: admin ? othersChanges.filter((id) => id > Number(seenChange)).length : 0,
     seenChange: seenChange === null ? null : Number(seenChange), setSeenChange: (id) => setSeenChange(String(id)),
     change, notify: setNotice,
@@ -152,11 +156,12 @@ export function App({ store }: { store: Store }) {
           {tab('stats', to.stats(), t.stats)}
         </nav>
         <SearchButton />
-        <button className="primary add" onClick={() => setDraft({ withPerson: has(me) })} aria-label={t.add}><Icon name="add" /><span className="wide">{t.add}</span><span className="short">{t.addShort}</span></button>
+        {!readOnly && <button className="primary add" onClick={() => setDraft({ withPerson: has(me) })} aria-label={t.add}><Icon name="add" /><span className="wide">{t.add}</span><span className="short">{t.addShort}</span></button>}
         <Menu app={app} />
       </header>
 
       {store.kind === 'demo' && <p className="notice demo">{t.demo}</p>}
+      {readOnly && <p className="notice" role="status">{t.readOnly}</p>}
       {notice && (
         <p className="notice" role="alert">{notice} <button className="quiet" onClick={() => setNotice('')}>{t.close}</button></p>
       )}
@@ -204,7 +209,7 @@ function Question({ text, yes, answer, onDone }: { text: string; yes: string; an
   return (
     <Dialog title={text} onClose={reply(false)}>
       <div className="dialog-actions question">
-        <button className={yes === t.verifyYes ? 'primary' : 'danger'} onClick={reply(true)}>{yes === t.delete && <Icon name="delete" />}{yes === t.verifyYes && <Icon name="check" />}{yes}</button>
+        <button className={yes === t.verifyYes || yes === t.newYes ? 'primary' : 'danger'} onClick={reply(true)}>{yes === t.delete && <Icon name="delete" />}{yes === t.verifyYes && <Icon name="check" />}{yes}</button>
         <button onClick={reply(false)}>{t.cancel}</button>
       </div>
     </Dialog>
@@ -252,6 +257,11 @@ function Menu({ app }: { app: AppState }) {
     await app.change(() => store.save(backup), t.saveFailed)
   }
 
+  async function switchReadOnly(admin: NonNullable<AppState['admin']>) {
+    const on = !app.readOnly
+    if (await app.confirm(on ? t.confirmReadOnly : t.confirmOpen, on ? t.readOnlyYes : t.openYes)) await app.change(() => admin.setReadOnly(on), t.readOnlyFailed)
+  }
+
   async function clear() {
     if (!(await app.confirm(t.confirmClear))) return
     await app.change(async () => {
@@ -274,10 +284,11 @@ function Menu({ app }: { app: AppState }) {
         {store.kind === 'demo' ? <p>{t.demoMenu}</p> : (
           <>
             <button onClick={run(exportFile)}><Icon name="download" />{t.export}</button>
-            {(store.kind === 'device' || app.admin) && <button onClick={run(() => file.current!.click())}><Icon name="upload" />{t.import}</button>}
+            {(store.kind === 'device' || app.admin) && !app.readOnly && <button onClick={run(() => file.current!.click())}><Icon name="upload" />{t.import}</button>}
             {app.admin && store.corrections && <button onClick={run(() => go(to.suggestions()))}><Icon name="edit" />{waiting ? t.suggestionsN(waiting) : t.suggestions}</button>}
             {app.admin && <button onClick={run(() => go(to.history()))}><Icon name="history" />{app.news ? t.historyNew(app.news) : t.history}</button>}
             {app.admin && <button onClick={run(() => go(to.members()))}><Icon name="members" />{t.members}</button>}
+            {app.admin && <button onClick={run(() => void switchReadOnly(app.admin!))}><Icon name={app.readOnly ? 'edit' : 'close'} />{app.readOnly ? t.readOnlyOff : t.readOnlyOn}</button>}
           </>
         )}
         {store.kind === 'device' && data.people.length > 0 && <button className="danger" onClick={run(clear)}><Icon name="delete" />{t.clear}</button>}

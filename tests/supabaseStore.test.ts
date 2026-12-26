@@ -1,7 +1,7 @@
 // The adapter against a stand-in for Supabase's REST API. Permissions are tested in database.test.ts.
 import { afterEach, expect, test, vi } from 'vitest'
 import { DeviceStore } from '../src/data/deviceStore'
-import { ConflictError, editsNow } from '../src/data/store'
+import { ConflictError, editsNow, isReadOnlyError } from '../src/data/store'
 import { SupabaseStore } from '../src/data/supabaseStore'
 
 type Handler = (url: URL, init: RequestInit) => unknown
@@ -121,4 +121,12 @@ test('who added what is asked for in one call', async () => {
   const { store, calls } = storeWith(() => [{ user_id: 'u', person_id: 'p1', name: null }])
   expect(await store.contributors()).toEqual([{ id: 'u', personId: 'p1', name: null }])
   expect(calls[0]!.url.pathname).toBe('/rest/v1/rpc/contributors')
+})
+
+test('viewing only is asked for, set, and known by the error of a change that was refused', async () => {
+  const { store, calls } = storeWith(() => true)
+  expect(await store.readOnly()).toBe(true)
+  await store.admin.setReadOnly(false)
+  expect([calls[1]!.url.pathname, JSON.parse(calls[1]!.body)]).toEqual(['/rest/v1/rpc/set_read_only', { on_now: false }])
+  expect([{ message: 'read only' }, new Error('x'), null].map(isReadOnlyError)).toEqual([true, false, false])
 })

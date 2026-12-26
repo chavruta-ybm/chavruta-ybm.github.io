@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { sameName } from '../domain/search'
 import type { Person } from '../domain/types'
 import { useApp } from './context'
-import { save, SideField, tidy, type Side } from './forms'
+import { reallyNew, save, SideField, tidy, type Side } from './forms'
 import { Icon } from './Icon'
 import { t } from './text'
 
@@ -26,6 +26,7 @@ export function WhoAmI({ onSkip }: { onSkip(): void }) {
     if (!side.fresh) return side.id ? app.setMe(side.id) : setProblem(t.chooseMe)
     const person = tidy(side.fresh)
     if (!person.firstName) return setProblem(t.needFirstName)
+    if (!(await reallyNew(app, [person]))) return
     setBusy(true)
     const failure = await save(app, { people: [person] })
     setBusy(false)

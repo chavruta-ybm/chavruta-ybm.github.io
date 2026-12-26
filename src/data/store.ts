@@ -11,6 +11,9 @@ export type Session =
 /** Thrown by `save` when someone else changed or deleted the row after it was loaded. */
 export class ConflictError extends Error {}
 
+/** Whether a change was refused because the tree is for viewing only. */
+export const isReadOnlyError = (e: unknown): boolean => (e as { message?: string } | null)?.message === 'read only'
+
 export interface Change {
   id: number
   at: string
@@ -81,6 +84,8 @@ export interface AdminTools {
   approve(suggestion: Suggestion, current: Person): Promise<void>
   /** Forgets who a member is in the tree, so that they can choose again. */
   unlink(memberId: string): Promise<void>
+  /** Once it is on, nothing changes until it is turned off. */
+  setReadOnly(on: boolean): Promise<void>
   /** Admins first. */
   members(): Promise<Member[]>
   /** Refused for your own role, so that an admin always remains. */
@@ -113,6 +118,8 @@ export interface Store {
   deleteChavruta(id: string): Promise<void>
   /** Refused while the person still has chavrutas. */
   deletePerson(id: string): Promise<void>
+  /** Shared mode only: the tree is for viewing only for now, and nobody can change it. */
+  readOnly?(): Promise<boolean>
   /** Shared mode only: who added the rows that are there now. */
   contributors?(): Promise<Contributor[]>
   /** Shared mode only. Without it, everyone edits everything. */

@@ -52,17 +52,17 @@ export function PersonPanel({ person, folded, onFold }: { person: Person; folded
       </header>
 
       <div className="actions">
-        <button className="primary" onClick={() => app.editChavruta({ withPerson: person.id })}><Icon name="add" />{t.add}</button>
+        {!app.readOnly && <button className="primary" onClick={() => app.editChavruta({ withPerson: person.id })}><Icon name="add" />{t.add}</button>}
         {me && !isMe && <button onClick={() => go(to.path(me, person.id))}><Icon name="link" />{t.howConnected}</button>}
         {!me && <button onClick={() => app.setMe(person.id)}><Icon name="check" />{t.me}</button>}
-        {isMe && direct && <button onClick={() => app.editPerson(person)}><Icon name="edit" />{t.editMine}</button>}
+        {isMe && direct && !app.readOnly && <button onClick={() => app.editPerson(person)}><Icon name="edit" />{t.editMine}</button>}
         {isMe && <button className="quiet" onClick={() => app.setMe(null)}>{t.notMe}</button>}
       </div>
 
       {mySuggestion && (
         <p className="hint">
           {t.waitingFor} {detailsText(mySuggestion.person)}{' '}
-          <button className="quiet" onClick={() => void app.change(() => app.store.corrections!.dismiss(mySuggestion.id), t.dismissFailed)}><Icon name="close" />{t.takeBack}</button>
+          {!app.readOnly && <button className="quiet" onClick={() => void app.change(() => app.store.corrections!.dismiss(mySuggestion.id), t.dismissFailed)}><Icon name="close" />{t.takeBack}</button>}
         </p>
       )}
 
@@ -108,16 +108,16 @@ export function PersonPanel({ person, folded, onFold }: { person: Person; folded
                   {c.topic && <span className="muted"> · {c.topic}</span>}
                   {c.unverified && <span className="unverified">{t.unverified}</span>}
                 </span>
-                {c.unverified && mine(c) && (
+                {c.unverified && mine(c) && !app.readOnly && (
                   <span className="verify" role="group" aria-label={`${t.didYou} ${fullName(other)}, ${whenText(c)}`}>
                     <button onClick={() => void verify(c)} aria-label={t.verifyYes} title={t.verifyYes}><Icon name="check" /></button>
                     <button onClick={() => void deny(c)} aria-label={t.denyYes} title={t.denyYes}><Icon name="close" /></button>
                   </span>
                 )}
-                <button className="quiet" onClick={() => app.editChavruta({ existing: c })}
+                {!app.readOnly && <button className="quiet" onClick={() => app.editChavruta({ existing: c })}
                   aria-label={`${t.edit}: ${fullName(other)}, ${whenText(c)}`}>
                   <Icon name="edit" />{t.edit}
-                </button>
+                </button>}
                 <AddedBy row={c} of={`${fullName(other)}, ${whenText(c)}`} />
               </div>
             ))}
@@ -127,9 +127,9 @@ export function PersonPanel({ person, folded, onFold }: { person: Person; folded
 
       <footer>
         <AddedBy key={person.id} row={person} of={fullName(person)} />
-        {!(isMe && direct) && <button className="quiet" onClick={() => app.editPerson(person)}><Icon name="edit" />{direct ? t.editPerson : t.suggestEdit}</button>}
-        {app.admin && <button className="quiet" onClick={() => app.mergeInto(person)}><Icon name="merge" />{t.mergeOpen}</button>}
-        {canDelete(app.session, person) && (
+        {!(isMe && direct) && !app.readOnly && <button className="quiet" onClick={() => app.editPerson(person)}><Icon name="edit" />{direct ? t.editPerson : t.suggestEdit}</button>}
+        {app.admin && !app.readOnly && <button className="quiet" onClick={() => app.mergeInto(person)}><Icon name="merge" />{t.mergeOpen}</button>}
+        {canDelete(app.session, person) && !app.readOnly && (
           <button className="quiet" onClick={async () => {
             if (neighbors.length) return app.notify(t.cannotDeletePerson)
             if (!(await app.confirm(t.confirmDeletePerson(fullName(person))))) return

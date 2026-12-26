@@ -58,6 +58,8 @@ export const t = {
   addNew: (name: string) => `להוסיף את ${name} כאדם חדש`, change: 'החלפה', newPerson: 'אדם חדש',
   firstName: 'שם פרטי', lastName: 'שם משפחה', rabbi: 'רב', machzorHint: 'ל״ה או 35', badMachzor: 'צריך לכתוב מחזור באותיות או במספר, למשל ל״ה או 35.',
   sameName: (who: string) => `כבר יש בעץ ${who}. אם זה אותו אדם, עדיף לבחור אותו מהרשימה.`,
+  similar: 'יש כבר אדם בשם דומה. אם זה אותו אדם, לוחצים על השם שלו:', itIs: (who: string) => `זה ${who}`, didYouMean: (name: string) => `אולי ${name}?`,
+  confirmNew: (who: string, similar: string[]) => `${similar.length === 1 ? `${similar[0]} כבר נמצא ברשימה` : `כבר נמצאים ברשימה: ${similar.join('; ')}`}. האם ${who} הוא באמת אדם אחר?`, newYes: 'כן, אדם חדש',
   from: 'משנת', to: 'עד שנת', dontRemember: 'לא זוכרים באילו שנים',
   seder: 'סדר', noSeder: 'לא צוין', several: 'אפשר לבחור כמה',
   sederNames: { morning: 'סדר בוקר', lunch: 'הפסקת צהריים', noon: 'סדר צהריים', evening: 'סדר ערב', emuna: 'סדר אמונה' } as Record<Seder, string>,
@@ -93,6 +95,11 @@ export const t = {
   first: 'אדם ראשון', second: 'אדם שני',
   direct: 'למדו יחד כחברותא.', steps: (n: number) => `שרשרת של ${n} חברותות מחברת ביניהם.`,
   noPath: 'עדיין אין שרשרת חברותות ביניהם. אולי חסרה בעץ חברותא שמחברת.',
+
+  readOnly: 'האתר בתחזוקה, ולכן הוא פתוח לצפייה בלבד לזמן קצר. בינתיים אי אפשר להוסיף או לשנות.',
+  readOnlyOn: 'מעבר לצפייה בלבד', readOnlyOff: 'פתיחה מחדש לעריכה', readOnlyYes: 'לעבור לצפייה בלבד', openYes: 'לפתוח לעריכה',
+  confirmReadOnly: 'לעבור לצפייה בלבד? אף אחד לא יוכל להוסיף או לשנות, גם לא מנהלים, וכולם יראו הודעה שהאתר בתחזוקה לזמן קצר. אפשר לפתוח מחדש בכל רגע.',
+  confirmOpen: 'לפתוח את העץ מחדש לעריכה לכולם?', readOnlyFailed: 'זה לא הצליח, ושום דבר לא השתנה. אפשר לנסות שוב.',
 
   stats: 'סטטיסטיקה', countUnverified: (n: number) => (n === 1 ? 'לספור גם חברותא אחת שעוד לא אומתה' : `לספור גם ${n} חברותות שעוד לא אומתו`),
   statPeople: 'אנשים עם חברותא', statPairs: 'זוגות שלמדו יחד', statSameMachzor: 'מהזוגות הם מאותו מחזור', statAverage: 'חברותות בממוצע בין שני אנשים',

@@ -138,6 +138,10 @@ export class SupabaseStore implements Store {
     await this.write('chavrutot', chavrutot, fromChavruta)
   }
 
+  async readOnly(): Promise<boolean> {
+    return (await this.call('is_read_only')) === true
+  }
+
   async contributors(): Promise<Contributor[]> {
     const rows = (await this.call('contributors')) as { user_id: string; person_id: string | null; name: string | null }[]
     return rows.map((r) => ({ id: r.user_id, personId: r.person_id, name: r.name }))
@@ -222,6 +226,7 @@ export class SupabaseStore implements Store {
       return rows.map((r) => ({ id: r.user_id, name: r.name, email: r.email, role: r.role, joinedAt: r.joined_at, personId: r.person_id }))
     },
     setRole: async (memberId, role) => void (await this.call('set_member_role', { member: memberId, new_role: role })),
+    setReadOnly: async (on) => void (await this.call('set_read_only', { on_now: on })),
     inviteCode: async () => (await this.call('invite_code')) as string | null,
     newInviteCode: async () => (await this.call('new_invite_code')) as string,
   }

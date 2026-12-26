@@ -72,7 +72,9 @@ in `.env.example` set, it runs in **shared mode** on Supabase: [docs/SETUP-SHARE
     or the mark on the pair say otherwise. A badge is by all the years, also when one year is chosen, and by every chain that is as short; of several names, `kinRank` picks one, the same from both sides. A link with a missing machzor is "חברותא". A test runs every chain of up to five and checks that both directions agree.
 14. **Every member sees who added a row** (owner's decision), from `created_by`, by the button of `AddedBy.tsx`. `contributors()` in
     `0008_who_added.sql` gives names only, never emails. A list that was loaded is by whoever loaded it.
-15. **Migrations are never edited once run.** Add a new numbered file. Tests run all of them in order.
+15. **A new person whose name is like one that is here** is warned about (`similarName` in `search.ts`): in the list, in the form, and by a question before saving.
+    It is only a guess, so it never stops anyone, and it does not look at the machzor, which may be the mistake.
+16. **Migrations are never edited once run.** Add a new numbered file. Tests run all of them in order.
 
 ## Admin tools
 
@@ -81,6 +83,10 @@ in `.env.example` set, it runs in **shared mode** on Supabase: [docs/SETUP-SHARE
 wipes out someone else's correction. The menu tells an admin how many changes others made since that page was last opened on this device. Merging is for one person entered twice, and can itself be undone
 from the history. Loading a backup is limited to admins in the menu only: any member could already
 make the same edits by hand.
+
+**Viewing only** (menu, admins): `set_read_only` in `0009_read_only.sql` stops every change to the tree in the database, admins' too, and the app then says
+that the site is under maintenance and hides what changes it. Made for moving the data to the portal: turn it on first, and only then save the backup file, so that it has
+every change. Deal with the waiting suggestions before, since they are not in the file.
 
 Roles are `member`, `admin` and `blocked`, changed in the app under חברים והרשאות. Blocking keeps the
 row in `members`, so the invite link does not let that account back in. Deleting the row would. Nobody
@@ -145,7 +151,7 @@ against a stand-in API.
 
 **Live site:** https://chavruta-ybm.github.io/, published by GitHub Actions. The first
 address was https://chavruta-ybm.netlify.app. The Supabase project was created in December 2026.
-Migrations `0001` to `0008` have been run on it. Checked on the live project: without signing in, every
+Migrations `0001` to `0008` have been run on it, `0009` not yet. Checked on the live project: without signing in, every
 table and the admin functions refuse access.
 
 **In use** since 25 December 2026: members add chavrutas themselves, and the portal's list of names has been loaded. On 26 December the planned pairs of 5781 to 5785 were added: 656 chavrutas, all `unverified`, and 15 people.

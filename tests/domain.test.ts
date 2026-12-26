@@ -8,7 +8,7 @@ import { sampleData } from '../src/data/sample'
 import { buildGraph, chavrutaProblem, neighborsOf, peopleByDistance, rowPerSeder, shortestPath, treeFrom } from '../src/domain/graph'
 import { currentHebrewYear, formatYears, gematria, hebrewYear, parseNumeral } from '../src/domain/hebrew'
 import { layoutTree, NODE_H, NODE_W, packedLayout, radialLayout } from '../src/domain/layout'
-import { matchesName, sameName } from '../src/domain/search'
+import { matchesName, sameName, similarName } from '../src/domain/search'
 import type { Chavruta, Person, Seder, Snapshot } from '../src/domain/types'
 import { dayText, inBatches } from '../src/ui/HistoryView'
 import { ageText } from '../src/ui/period'
@@ -443,5 +443,21 @@ describe('statistics', () => {
     const start = performance.now()
     expect(statistics({ people, chavrutot }).web!.people).toBe(1200)
     expect(performance.now() - start).toBeLessThan(3000)
+  })
+})
+
+describe('names that may be one person', () => {
+  const like = (a: string, b: string) => {
+    const name = (full: string) => ({ firstName: full.split(' ')[0]!, lastName: full.split(' ').slice(1).join(' ') })
+    const [x, y] = [similarName(name(a), name(b)), similarName(name(b), name(a))]
+    expect(x).toBe(y)
+    return x
+  }
+  test('spelling, one slip, order and a middle name', () => {
+    for (const [a, b] of [['נווה ארזי', 'נוה ארזי'], ['דויד סלע', 'דוד סלע'], ['יהונתן ברקאי', 'יונתן ברקאי'], ['עקיבא שדה', 'עקיבה שדה'], ['נתנאל ירדני', 'נתאנל ירדני'], ['איתמר כרמי', 'כרמי איתמר'],
+      ['משה תבור', 'משה חיים תבור'], ['אורי בן דוד', 'אורי בנדוד'], ['אורי בן־דוד', 'אורי בן דוד'], ['יאיר דגן', 'יאיר דגן'], ['רועי מגן', 'רועי  מגן']] as const) expect([a, b, like(a, b)]).toEqual([a, b, true])
+  })
+  test('not those who are plainly others', () => {
+    for (const [a, b] of [['דן כהן', 'רן כהן'], ['משה תבור', 'משה לביא'], ['משה תבור', 'יוסף תבור'], ['הלל גורן', 'גלעד גורן'], ['משה', 'משה תבור'], ['אברהם וקנין', 'אברהם ותקין שדה']] as const) expect([a, b, like(a, b)]).toEqual([a, b, false])
   })
 })

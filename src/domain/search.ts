@@ -27,6 +27,39 @@ export function sameName(p: Person, firstName: string, lastName: string): boolea
   return normalize(`${p.firstName} ${p.lastName}`) === normalize(`${firstName} ${lastName}`)
 }
 
+const FINALS: Record<string, string> = { ך: 'כ', ם: 'מ', ן: 'נ', ף: 'פ', ץ: 'צ' }
+
+/** The letters without those that are written or left out at will: נוה and נווה, דוד and דויד. */
+const skeleton = (word: string) => word.slice(0, 1) + word.slice(1).replace(/[וי]/g, '')
+
+/** One letter added, left out, replaced, or two that changed places. */
+function oneSlip(a: string, b: string): boolean {
+  if (a.length > b.length) return oneSlip(b, a)
+  let i = 0
+  while (i < a.length && a[i] === b[i]) i++
+  if (a.length < b.length) return a.slice(i) === b.slice(i + 1)
+  return a.slice(i + 1) === b.slice(i + 1) || (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2))
+}
+
+/** In a short name another letter is another name: דן and רן. */
+const likeWord = (a: string, b: string) => skeleton(a) === skeleton(b) || (Math.min(a.length, b.length) >= 4 && oneSlip(a, b))
+
+const nameWords = (p: { firstName: string; lastName: string }) =>
+  normalize(`${p.firstName} ${p.lastName}`).replace(/[ךםןףץ]/g, (c) => FINALS[c]!).split(' ').filter(Boolean)
+
+/**
+ * Whether two names may be one person written in two ways: another spelling, a slip of one letter in a
+ * word, the words in another order, or a middle name that only one has. A guess, only to warn by. The
+ * machzor is not looked at, since it may be the mistake.
+ */
+export function similarName(a: { firstName: string; lastName: string }, b: { firstName: string; lastName: string }): boolean {
+  const [short, long] = [nameWords(a), nameWords(b)].sort((x, y) => x.length - y.length) as [string[], string[]]
+  if (short.length < 2) return short.length === 1 && short.join() === long.join()
+  if (skeleton(short.join('')) === skeleton(long.join(''))) return true
+  if (short.length === long.length && short.every((w, i) => likeWord(w, long[i]!))) return true
+  return short.every((w) => long.some((l) => skeleton(l) === skeleton(w))) && (short.length < long.length || long.every((w) => short.some((l) => skeleton(l) === skeleton(w))))
+}
+
 export function compareNames(a: Person, b: Person): number {
   return a.lastName.localeCompare(b.lastName, 'he') || a.firstName.localeCompare(b.firstName, 'he')
 }
