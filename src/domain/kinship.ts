@@ -17,7 +17,7 @@ export type Kin = readonly [up: number, down: number]
 
 /**
  * One more link of a chain. An older chavruta is a father, a younger one a son and an equal a
- * brother. Only up and then down: a son's other father is no relative, nor is whoever comes
+ * brother, so an equal of a son, a nephew or an uncle is one too. Only up and then down: a son's other father is no relative, nor is whoever comes
  * after someone who is not one.
  */
 function nextKin(from: Kin | undefined, graph: Graph, a: string, b: string): Kin | undefined {
@@ -25,7 +25,8 @@ function nextKin(from: Kin | undefined, graph: Graph, a: string, b: string): Kin
   const [up, down] = from
   const step = relation(graph.people.get(a)!, graph.people.get(b)!, graph.adjacency.get(a)!.get(b)!)
   if (step === 'younger') return [up, down + 1]
-  return step && down === 0 ? [up + 1, step === 'equal' ? 1 : 0] : undefined
+  if (step === 'equal') return down === 0 ? [up + 1, 1] : from
+  return step && down === 0 ? [up + 1, 0] : undefined
 }
 
 /** What everyone in the tree is to whoever is in the middle, along the lines of the tree. */

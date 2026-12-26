@@ -269,6 +269,11 @@ describe('kinship', () => {
     expect(line([50, 50, 52])).toEqual(['אח', 'אחיין'])
     expect(line([50, 45, 47, 49])).toEqual(['אבא', 'אח', 'אחיין'])
   })
+  test('a brother of a son, a nephew, an uncle or a cousin is one too', () => {
+    expect(line([50, 55, 55, 60, 60])).toEqual(['בן', 'בן', 'נכד', 'נכד'])
+    expect(line([50, 50, 50, 55, 55])).toEqual(['אח', 'אח', 'אחיין', 'אחיין'])
+    expect(line([50, 45, 45, 45, 50, 50])).toEqual(['אבא', 'דוד', 'דוד', 'בן דוד', 'בן דוד'])
+  })
   test('marked as equals, although their machzorim differ', () => expect(line([50, 45, 47], [1])).toEqual(['אבא', 'דוד']))
   test('no name after a missing machzor, or for whoever is no relative', () => {
     expect(line([50, null, 40])).toEqual(['', ''])
