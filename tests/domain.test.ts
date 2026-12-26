@@ -1,4 +1,4 @@
-import { statistics, top } from '../src/domain/statistics'
+import { statistics, timeline, top } from '../src/domain/statistics'
 import { isNamed, kinStepsText, kinText } from '../src/ui/period'
 import { kinAlong, kinOf, kinSteps } from '../src/domain/kinship'
 import { describe, expect, test } from 'vitest'
@@ -460,4 +460,12 @@ describe('names that may be one person', () => {
   test('not those who are plainly others', () => {
     for (const [a, b] of [['דן כהן', 'רן כהן'], ['משה תבור', 'משה לביא'], ['משה תבור', 'יוסף תבור'], ['הלל גורן', 'גלעד גורן'], ['משה', 'משה תבור'], ['אברהם וקנין', 'אברהם ותקין שדה']] as const) expect([a, b, like(a, b)]).toEqual([a, b, false])
   })
+})
+
+test('the use of the site is along time, by days and later by weeks, and loses nothing', () => {
+  const day = (d: string, n: number) => ({ day: d, joined: 1, added: n, changed: 0, deleted: 0 })
+  expect(timeline([])).toEqual({ days: [], weekly: false })
+  expect(timeline([day('2026-12-30', 2), day('2027-01-02', 3)]).days.map((d) => [d.day, d.added])).toEqual([['2026-12-30', 2], ['2026-12-31', 0], ['2027-01-01', 0], ['2027-01-02', 3]])
+  const long = timeline([day('2026-12-25', 1), day('2026-12-31', 2), day('2027-01-01', 4), day('2027-01-22', 8)])
+  expect([long.weekly, long.days.map((d) => [d.day, d.added, d.joined])]).toEqual([true, [['2026-12-25', 3, 2], ['2027-01-01', 4, 1], ['2027-01-08', 0, 0], ['2027-01-15', 0, 0], ['2027-01-22', 8, 1]]])
 })

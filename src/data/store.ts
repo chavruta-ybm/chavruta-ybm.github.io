@@ -47,6 +47,30 @@ export interface Contributor {
   name: string | null
 }
 
+/** What was done in one day, or in a few together. */
+export interface ActivityDay {
+  /** 2026-12-26, in Israel. The first one, of a few together. */
+  day: string
+  /** New members. */
+  joined: number
+  added: number
+  changed: number
+  deleted: number
+}
+
+/** How much the site is used: numbers only, never who. */
+export interface Activity {
+  members: number
+  /** Accounts that added or changed something. */
+  contributors: number
+  /** Rows from lists that were loaded. They are not in `days`. */
+  loaded: number
+  /** Chavrutas of an old list that one of the two confirmed. */
+  confirmed: number
+  /** Only days on which something was done, the first one first. */
+  days: ActivityDay[]
+}
+
 /** A change to somebody's details that waits for an admin. */
 export interface Suggestion {
   id: string
@@ -120,6 +144,8 @@ export interface Store {
   deletePerson(id: string): Promise<void>
   /** Shared mode only: the tree is for viewing only for now, and nobody can change it. */
   readOnly?(): Promise<boolean>
+  /** Shared mode only. */
+  activity?(): Promise<Activity>
   /** Shared mode only: who added the rows that are there now. */
   contributors?(): Promise<Contributor[]>
   /** Shared mode only. Without it, everyone edits everything. */

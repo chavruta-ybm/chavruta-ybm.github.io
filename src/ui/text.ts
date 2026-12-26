@@ -108,6 +108,12 @@ export const t = {
   statCenter: 'הכי קרובים לכולם', centerNote: (n: number) => `מתוך ${n} האנשים שיש ביניהם שרשרת.`, linksAway: (n: string) => `${n} חברותות בממוצע`,
   statGap: 'הפרש המחזורים הכי גדול', machzorimN: (n: number) => (n === 1 ? 'מחזור אחד' : `${n} מחזורים`),
   statByYear: 'זוגות בכל שנה', statBySeder: 'זוגות בכל סדר', bySederNote: 'זוג שלמד בכמה סדרים נספר בכל אחד מהם.', statTopics: 'מה לומדים',
+  statRecords: 'שיאים', statWhen: 'מתי לומדים', pairsN: (n: number) => (n === 0 ? 'אין חברותות רשומות' : n === 1 ? 'זוג אחד' : `${n} זוגות`),
+  statSite: 'השימוש באתר', statMembers: 'משתמשים', statContributors: 'מהם הוסיפו או שינו משהו', statAdded: 'הוספות', statEdits: 'עריכות', statConfirmed: 'חברותות ישנות שאומתו',
+  statDaily: 'שינויים בכל יום', statWeekly: 'שינויים בכל שבוע', weekFrom: (day: string) => `שבוע מ־${day}`,
+  loadedNote: (n: string) => `לא נספרו כאן ${n} שורות שנטענו מרשימות.`,
+  dayWas: (d: { joined: number; added: number; changed: number; deleted: number }) =>
+    [d.added && `${d.added} הוספות`, d.changed && `${d.changed} עריכות`, d.deleted && `${d.deleted} מחיקות`, d.joined && (d.joined === 1 ? 'משתמש חדש אחד' : `${d.joined} משתמשים חדשים`)].filter(Boolean).join(' · ') || 'אין שינויים',
   statsNote: 'לפי מה שרשום בעץ עד עכשיו. ככל שיוסיפו עוד חברותות, המספרים ישתנו.',
 
   demo: 'גרסת הדגמה: השמות מומצאים, ושינויים נמחקים ברענון הדף.', demoMenu: 'בהדגמה אין שמירה וגיבוי.',

@@ -1,6 +1,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import type { Chavruta, Person, Seder, Snapshot } from '../domain/types'
-import { ConflictError, type AdminTools, type Change, type Contributor, type Corrections, type Member, type Session, type Store, type Suggestion } from './store'
+import { ConflictError, type Activity, type AdminTools, type Change, type Contributor, type Corrections, type Member, type Session, type Store, type Suggestion } from './store'
 
 interface PersonRow {
   id: string
@@ -140,6 +140,10 @@ export class SupabaseStore implements Store {
 
   async readOnly(): Promise<boolean> {
     return (await this.call('is_read_only')) === true
+  }
+
+  async activity(): Promise<Activity> {
+    return (await this.call('activity')) as Activity
   }
 
   async contributors(): Promise<Contributor[]> {

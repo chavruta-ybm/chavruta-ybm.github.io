@@ -1,7 +1,8 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import type { Activity } from '../data/store'
 import { hebrewYear } from '../domain/hebrew'
 import { fullName } from '../domain/search'
-import { statistics, type Pair, type Ranked } from '../domain/statistics'
+import { statistics, timeline, type Day, type Pair, type Ranked } from '../domain/statistics'
 import type { Person } from '../domain/types'
 import { useApp } from './context'
 import { to } from './router'
@@ -26,29 +27,97 @@ function Bars<T>({ rows, name, id }: { rows: Ranked<T>[]; name(of: T): string; i
   )
 }
 
+/** Columns along time, the oldest first. What the chosen one is stands above them, the newest to begin with. */
+function Columns({ columns, label }: { columns: { key: string | number; short: string; n: number; says: ReactNode }[]; label: string }) {
+  const [chosen, setChosen] = useState<string | number | null>(null)
+  const most = Math.max(1, ...columns.map((c) => c.n))
+  const at = Math.max(0, columns.findIndex((c) => c.key === chosen))
+  const current = columns[chosen === null ? columns.length - 1 : at]!
+  const every = Math.ceil(columns.length / 6) // so that the names below do not meet
+  return (
+    <div className="columns" role="group" aria-label={label}>
+      <p className="says" aria-live="polite">{current.says}</p>
+      <div className="plot">
+        {columns.map((c, i) => (
+          <button key={c.key} type="button" aria-pressed={c === current} aria-label={`${c.short}: ${c.n}`} onClick={() => setChosen(c.key)} onPointerEnter={(e) => { if (e.pointerType === 'mouse') setChosen(c.key) }}>
+            <span className="room" aria-hidden="true">{c.n > 0 && <span className="column" style={{ height: `${(c.n / most) * 100}%` }} />}</span>
+            <span className="tick" aria-hidden="true">{(columns.length - 1 - i) % every === 0 ? c.short : ''}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 function Ranking<T>({ rows, children, amount }: { rows: Ranked<T>[]; children(of: T): ReactNode; amount(n: number): string }) {
+  // Those who are level share their place.
+  const place = (n: number) => rows.findIndex((r) => r.n === n) + 1
   return (
     <ol className="ranking">
-      {rows.map(({ of, n }, i) => <li key={i}><span>{children(of)}</span><span className="muted">{amount(n)}</span></li>)}
+      {rows.map(({ of, n }, i) => (
+        <li key={i}>
+          <span className={place(n) === 1 ? 'place best' : 'place'}>{place(n)}</span>
+          <span className="whom">{children(of)}</span>
+          <span className="amount">{amount(n)}</span>
+        </li>
+      ))}
     </ol>
   )
 }
 
-const Card = ({ title, note, children }: { title: string; note?: string; children: ReactNode }) => (
-  <section className="stat">
-    <h3>{title}</h3>
+const Card = ({ title, note, wide, children }: { title: string; note?: string; wide?: boolean; children: ReactNode }) => (
+  <section className={wide ? 'stat wide' : 'stat'}>
+    <h4>{title}</h4>
     {children}
     {note && <p className="muted">{note}</p>}
   </section>
 )
 
+/** A few numbers, each with what it is. */
+const Tiles = ({ tiles }: { tiles: (readonly [string, string] | null)[] }) => (
+  <dl className="tiles">
+    {tiles.filter((x) => x !== null).map(([label, n]) => <div key={label}><dt>{label}</dt><dd>{n}</dd></div>)}
+  </dl>
+)
+
 const personLink = (p: Person) => <a href={to.tree(p.id)}>{fullName(p)}</a>
 const pairLink = ([a, b]: Pair) => <a href={to.path(a.id, b.id)}>{t.pairOf(fullName(a), fullName(b))}</a>
 
-/** For everyone: what the whole tree says. */
+const dayName = new Intl.DateTimeFormat('he', { day: 'numeric', month: 'numeric', timeZone: 'UTC' })
+const dateOf = (d: Day) => dayName.format(new Date(`${d.day}T00:00:00Z`))
+
+function UseOfSite({ activity }: { activity: Activity }) {
+  const { days, weekly } = useMemo(() => timeline(activity.days), [activity])
+  const sum = (what: 'added' | 'changed' | 'deleted') => activity.days.reduce((n, d) => n + d[what], 0)
+  return (
+    <>
+      <h3>{t.statSite}</h3>
+      <Tiles tiles={[
+        [t.statMembers, whole.format(activity.members)], [t.statContributors, whole.format(activity.contributors)],
+        [t.statAdded, whole.format(sum('added'))], [t.statEdits, whole.format(sum('changed'))],
+        activity.confirmed > 0 ? [t.statConfirmed, whole.format(activity.confirmed)] : null,
+      ]} />
+      {days.length > 1 && (
+        <div className="stats">
+          <Card wide title={weekly ? t.statWeekly : t.statDaily} note={activity.loaded > 0 ? t.loadedNote(whole.format(activity.loaded)) : undefined}>
+            <Columns label={weekly ? t.statWeekly : t.statDaily} columns={days.map((d) => ({
+              key: d.day, short: dateOf(d), n: d.added + d.changed + d.deleted,
+              says: <><strong>{weekly ? t.weekFrom(dateOf(d)) : dateOf(d)}</strong> {t.dayWas(d)}</>,
+            }))} />
+          </Card>
+        </div>
+      )}
+    </>
+  )
+}
+
+/** For everyone: what the whole tree says, and how much the site is used. */
 export function StatsView() {
-  const { data } = useApp()
+  const { data, store } = useApp()
   const [withUnverified, setWithUnverified] = useState(true)
+  const [activity, setActivity] = useState<Activity | null>(null)
+  // Without it the rest of the page is the same.
+  useEffect(() => void store.activity?.().then(setActivity, console.error), [store, data])
   const unverified = data.chavrutot.filter((c) => c.unverified).length
   const s = useMemo(
     () => statistics(withUnverified ? data : { ...data, chavrutot: data.chavrutot.filter((c) => !c.unverified) }),
@@ -57,21 +126,26 @@ export function StatsView() {
   const { web } = s
 
   return (
-    <section className="page">
+    <section className="page statistics">
       <h2>{t.stats}</h2>
+      <Tiles tiles={[
+        [t.statPeople, whole.format(s.people)], [t.statPairs, whole.format(s.pairs)],
+        s.sameMachzor && [t.statSameMachzor, `${Math.round((s.sameMachzor.n / s.sameMachzor.of) * 100)}%`],
+        web && [t.statAverage, decimal.format(web.average)],
+      ]} />
       {unverified > 0 && (
         <label className="check"><input type="checkbox" checked={withUnverified} onChange={(e) => setWithUnverified(e.target.checked)} /> {t.countUnverified(unverified)}</label>
       )}
-      <dl className="tiles">
-        <div><dt>{t.statPeople}</dt><dd>{whole.format(s.people)}</dd></div>
-        <div><dt>{t.statPairs}</dt><dd>{whole.format(s.pairs)}</dd></div>
-        {s.sameMachzor && <div><dt>{t.statSameMachzor}</dt><dd>{Math.round((s.sameMachzor.n / s.sameMachzor.of) * 100)}%</dd></div>}
-        {web && <div><dt>{t.statAverage}</dt><dd>{decimal.format(web.average)}</dd></div>}
-      </dl>
+
+      {s.pairs > 0 && <h3>{t.statRecords}</h3>}
       <div className="stats">
         {web && (
-          <Card title={t.statFarthest} note={web.farthest.pairs > 1 ? t.farthestMore(web.farthest.pairs - 1) : undefined}>
-            <p>{pairLink(web.farthest.of)}</p>
+          <Card wide title={t.statFarthest} note={web.farthest.pairs > 1 ? t.farthestMore(web.farthest.pairs - 1) : undefined}>
+            <a className="chain" href={to.path(web.farthest.of[0].id, web.farthest.of[1].id)}>
+              <span>{fullName(web.farthest.of[0])}</span>
+              <span className="links" aria-hidden="true">{Array.from({ length: Math.max(0, web.farthest.links - 1) }, (_, i) => <i key={i} />)}</span>
+              <span>{fullName(web.farthest.of[1])}</span>
+            </a>
             <p>{t.steps(web.farthest.links)}</p>
           </Card>
         )}
@@ -79,10 +153,20 @@ export function StatsView() {
         {s.longest.length > 0 && <Card title={t.statLongest}><Ranking rows={s.longest} amount={t.yearsN}>{pairLink}</Ranking></Card>}
         {web && <Card title={t.statCenter} note={t.centerNote(web.people)}><Ranking rows={web.center} amount={(n) => t.linksAway(decimal.format(n))}>{personLink}</Ranking></Card>}
         {s.widestGap.length > 0 && <Card title={t.statGap}><Ranking rows={s.widestGap} amount={t.machzorimN}>{pairLink}</Ranking></Card>}
-        {s.byYear.length > 0 && <Card title={t.statByYear}><Bars rows={[...s.byYear].reverse()} name={hebrewYear} id={(y) => y} /></Card>}
+      </div>
+
+      {(s.byYear.length > 0 || s.bySeder.length > 0) && <h3>{t.statWhen}</h3>}
+      <div className="stats">
+        {s.byYear.length > 0 && (
+          <Card wide title={t.statByYear}>
+            <Columns label={t.statByYear} columns={s.byYear.map(({ of, n }) => ({ key: of, short: hebrewYear(of), n, says: <><strong>{hebrewYear(of)}</strong> {t.pairsN(n)}</> }))} />
+          </Card>
+        )}
         {s.bySeder.length > 0 && <Card title={t.statBySeder} note={t.bySederNote}><Bars rows={s.bySeder} name={(x) => t.sederNames[x]} id={(x) => x} /></Card>}
         {s.topics.length > 0 && <Card title={t.statTopics}><Bars rows={s.topics} name={(x) => x} id={(x) => x} /></Card>}
       </div>
+
+      {activity && <UseOfSite activity={activity} />}
       <p className="muted">{t.statsNote}</p>
     </section>
   )

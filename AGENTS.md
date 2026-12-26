@@ -74,7 +74,8 @@ in `.env.example` set, it runs in **shared mode** on Supabase: [docs/SETUP-SHARE
     `0008_who_added.sql` gives names only, never emails. A list that was loaded is by whoever loaded it.
 15. **A new person whose name is like one that is here** is warned about (`similarName` in `search.ts`): in the list, in the form, and by a question before saving.
     It is only a guess, so it never stops anyone, and it does not look at the machzor, which may be the mistake.
-16. **Migrations are never edited once run.** Add a new numbered file. Tests run all of them in order.
+16. **How much the site is used** is told to everyone in numbers only (`activity()` in the same file as the viewing-only switch). The history and the list of members stay for admins.
+17. **Migrations are never edited once run.** Add a new numbered file. Tests run all of them in order.
 
 ## Admin tools
 
@@ -84,7 +85,7 @@ wipes out someone else's correction. The menu tells an admin how many changes ot
 from the history. Loading a backup is limited to admins in the menu only: any member could already
 make the same edits by hand.
 
-**Viewing only** (menu, admins): `set_read_only` in `0009_read_only.sql` stops every change to the tree in the database, admins' too, and the app then says
+**Viewing only** (menu, admins): `set_read_only` in `0009_read_only_and_activity.sql` stops every change to the tree in the database, admins' too, and the app then says
 that the site is under maintenance and hides what changes it. Made for moving the data to the portal: turn it on first, and only then save the backup file, so that it has
 every change. Deal with the waiting suggestions before, since they are not in the file.
 

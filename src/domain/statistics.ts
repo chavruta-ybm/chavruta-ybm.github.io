@@ -141,3 +141,24 @@ export function statistics(data: Snapshot): Statistics {
     web: webOf(graph),
   }
 }
+
+export interface Day { day: string; joined: number; added: number; changed: number; deleted: number }
+
+const DAY = 86_400_000
+const FEW_DAYS = 21
+
+/** Every day from the first to the last, also those with nothing, so that the width is time. When they are many, seven together. */
+export function timeline(days: Day[]): { days: Day[]; weekly: boolean } {
+  if (!days.length) return { days: [], weekly: false }
+  const at = (day: string) => Date.parse(`${day}T00:00:00Z`) / DAY
+  const [first, last] = [at(days[0]!.day), at(days[days.length - 1]!.day)]
+  const weekly = last - first >= FEW_DAYS
+  const size = weekly ? 7 : 1
+  const all = Array.from({ length: Math.floor((last - first) / size) + 1 }, (_, i): Day =>
+    ({ day: new Date((first + i * size) * DAY).toISOString().slice(0, 10), joined: 0, added: 0, changed: 0, deleted: 0 }))
+  for (const d of days) {
+    const sum = all[Math.floor((at(d.day) - first) / size)]!
+    for (const what of ['joined', 'added', 'changed', 'deleted'] as const) sum[what] += d[what]
+  }
+  return { days: all, weekly }
+}
