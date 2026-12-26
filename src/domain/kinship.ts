@@ -16,20 +16,30 @@ export function relation(person: Person, other: Person, periods: Chavruta[]): 'o
 export type Kin = readonly [up: number, down: number]
 
 /**
- * An older chavruta is a father, a younger one a son and an equal a brother, and so on along the
- * lines of the tree. Only up and then down: a son's other father is no relative, nor is whoever
- * comes after someone who is not one.
+ * One more link of a chain. An older chavruta is a father, a younger one a son and an equal a
+ * brother. Only up and then down: a son's other father is no relative, nor is whoever comes
+ * after someone who is not one.
  */
+function nextKin(from: Kin | undefined, graph: Graph, a: string, b: string): Kin | undefined {
+  if (!from) return undefined
+  const [up, down] = from
+  const step = relation(graph.people.get(a)!, graph.people.get(b)!, graph.adjacency.get(a)!.get(b)!)
+  if (step === 'younger') return [up, down + 1]
+  return step && down === 0 ? [up + 1, step === 'equal' ? 1 : 0] : undefined
+}
+
+/** What everyone in the tree is to whoever is in the middle, along the lines of the tree. */
 export function kinOf(tree: Tree, graph: Graph): Map<string, Kin> {
   const kin = new Map<string, Kin>([[tree.root.id, [0, 0]]])
   for (const { id, parent } of tree.nodes.values()) { // parents come before their children
-    const from = parent && kin.get(parent)
-    if (!parent || !from) continue
-    const [up, down] = from
-    const step = relation(graph.people.get(parent)!, graph.people.get(id)!, graph.adjacency.get(parent)!.get(id)!)
-    if (step === 'younger') kin.set(id, [up, down + 1])
-    else if (step && down === 0) kin.set(id, [up + 1, step === 'equal' ? 1 : 0])
+    const found = parent ? nextKin(kin.get(parent), graph, parent, id) : undefined
+    if (found) kin.set(id, found)
   }
   kin.delete(tree.root.id)
   return kin
+}
+
+/** What the last one in a chain of chavrutas is to the first. */
+export function kinAlong(path: string[], graph: Graph): Kin | undefined {
+  return path.slice(1).reduce<Kin | undefined>((kin, id, i) => nextKin(kin, graph, path[i]!, id), [0, 0])
 }

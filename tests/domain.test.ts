@@ -1,5 +1,5 @@
 import { kinText } from '../src/ui/period'
-import { kinOf } from '../src/domain/kinship'
+import { kinAlong, kinOf } from '../src/domain/kinship'
 import { describe, expect, test } from 'vitest'
 import { fromBackup, readFile, toBackup } from '../src/data/backup'
 import { onlyNew } from '../src/domain/additions'
@@ -253,6 +253,8 @@ describe('kinship', () => {
     }
     const g = buildGraph(data)
     const kin = kinOf(treeFrom(g, 'p0', 9), g)
+    // Along a chain it is the same as in the tree.
+    expect(ids.slice(1).map((_, i) => kinAlong(ids.slice(0, i + 2), g))).toEqual(ids.slice(1).map((id) => kin.get(id)))
     return ids.slice(1).map((id) => kinText(kin.get(id)))
   }
   test('fathers and sons, four generations each way and no name after that', () => {

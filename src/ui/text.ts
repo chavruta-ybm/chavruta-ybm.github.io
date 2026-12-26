@@ -83,6 +83,10 @@ export const t = {
   confirmVerify: (partner: string, when: string) => `למדת עם ${partner}? ${when}`,
   overlapUnverified: 'החברותא הזאת כבר רשומה, אבל עוד לא מאומתת. כל אחד מהשניים יכול לאמת אותה: לוחצים "לאמת" לידה ברשימת החברותות שלו.',
 
+  kinIs: (name: string, kin: string, of: string) => `${name} הוא ${kin} של ${of}`,
+  kinIsYours: (name: string, kin: string) => `${name} הוא ${kin} שלך`,
+  youAreKin: (kin: string, of: string) => `אתה ${kin} של ${of}`,
+  noKin: 'לקשר הזה אין שם משפחתי.', kinUnknown: 'חסר מחזור של אחד מהם, ולכן אי אפשר לדעת מה הקשר המשפחתי.',
   pathTitle: 'מה הקשר ביניהם?', pathIntro: 'בוחרים שני אנשים ורואים את שרשרת החברותות הקצרה ביניהם.',
   first: 'אדם ראשון', second: 'אדם שני',
   direct: 'למדו יחד כחברותא.', steps: (n: number) => `שרשרת של ${n} חברותות מחברת ביניהם.`,
