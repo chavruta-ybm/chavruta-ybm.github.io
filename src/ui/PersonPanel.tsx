@@ -34,7 +34,7 @@ export function PersonPanel({ person, folded, onFold }: { person: Person; folded
       <header>
         <h2>{fullName(person)}</h2>
         <button className="fold" aria-label={folded ? t.unfold : t.fold} title={folded ? t.unfold : t.fold} onClick={() => onFold(!folded)}>
-          <Icon name={folded ? 'up' : 'close'} />
+          <Icon name={folded ? 'up' : 'down'} />
         </button>
         <p className="muted">
           {[isMe && t.isMe, person.machzor && t.machzorN(person.machzor), t.count(neighbors.length)].filter(Boolean).join(' · ')}
