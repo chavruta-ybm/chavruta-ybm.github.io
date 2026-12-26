@@ -50,6 +50,17 @@ test('an edit only lands on the version that was loaded', async () => {
   await expect(storeWith(() => []).store.save({ people: [edited] })).rejects.toThrow(ConflictError)
 })
 
+test('a changed row gives up its years before a new one takes them, and nothing is added if it was changed by another', async () => {
+  const row = { id: 'c', personA: 'a', personB: 'b', fromYear: 5783, toYear: 5783, seder: null, sameShiur: false, topic: '', unverified: false, createdBy: null }
+  const split = { chavrutot: [{ ...row, id: 'new', fromYear: 5786, toYear: 5786 }, { ...row, version: 'v1' }] }
+  const { store, calls } = storeWith(() => [{ id: 'c' }])
+  await store.save(split)
+  expect(calls.map((c) => c.method)).toEqual(['PATCH', 'POST'])
+  const late = storeWith(() => [])
+  await expect(late.store.save(split)).rejects.toThrow(ConflictError)
+  expect(late.calls.map((c) => c.method)).toEqual(['PATCH'])
+})
+
 test('history names who did what', async () => {
   const { store } = storeWith((url) => url.pathname.endsWith('/members')
     ? [{ user_id: 'u', email: 'a@example.com' }]

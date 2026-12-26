@@ -1,7 +1,7 @@
 import { useId, useState, type FormEvent } from 'react'
 import { canDelete, ConflictError, editsNow, isReadOnlyError } from '../data/store'
-import { chavrutaProblem, orderedPair, rowPerSeder } from '../domain/graph'
-import { currentHebrewYear, gematria, hebrewYear, parseNumeral } from '../domain/hebrew'
+import { chavrutaProblem, orderedPair, rowsFor, type Years } from '../domain/graph'
+import { currentHebrewYear, formatYears, gematria, hebrewYear, parseNumeral } from '../domain/hebrew'
 import { fullName, sameName, similarName } from '../domain/search'
 import { SEDARIM, type Person, type Seder, type Snapshot } from '../domain/types'
 import { useApp, type AppState, type ChavrutaDraft } from './context'
@@ -155,8 +155,7 @@ export function ChavrutaForm({ draft, onClose }: { draft: ChavrutaDraft; onClose
 
   const [a, setA] = useState<Side>({ id: existing ? existing.personA : 'withPerson' in draft ? draft.withPerson : null, fresh: null })
   const [b, setB] = useState<Side>({ id: existing?.personB ?? null, fresh: null })
-  const [from, setFrom] = useState(existing?.fromYear ?? thisYear)
-  const [until, setUntil] = useState(existing?.toYear ?? thisYear)
+  const [stretches, setStretches] = useState<Years[]>([{ from: existing?.fromYear ?? thisYear, to: existing?.toYear ?? thisYear }])
   const [unknown, setUnknown] = useState(existing !== null && existing.fromYear === null)
   const [sedarim, setSedarim] = useState<Seder[]>(existing?.seder ? [existing.seder] : [])
   const [sameShiur, setSameShiur] = useState<boolean | null>(null) // null: not touched, keep what the pair has
@@ -165,6 +164,13 @@ export function ChavrutaForm({ draft, onClose }: { draft: ChavrutaDraft; onClose
   const [busy, setBusy] = useState(false)
 
   const years = Array.from({ length: 80 }, (_, i) => thisYear + 1 - i)
+
+  /** This year if there was a break before it, and otherwise two years before the first. */
+  function addStretch() {
+    const last = Math.max(...stretches.map((s) => s.to))
+    const y = last < thisYear - 1 ? thisYear : Math.min(...stretches.map((s) => s.from)) - 2
+    setStretches([...stretches, { from: y, to: y }])
+  }
 
   const personOf = (side: Side) => side.fresh ?? (side.id ? graph.people.get(side.id) : undefined)
   const [first, second] = [personOf(a), personOf(b)]
@@ -180,21 +186,23 @@ export function ChavrutaForm({ draft, onClose }: { draft: ChavrutaDraft; onClose
     if (!idA || !idB) return setProblem(t.needBoth)
     if (fresh.some((p) => !p.firstName)) return setProblem(t.needFirstName)
     const [personA, personB] = orderedPair(idA, idB)
-    const rows = rowPerSeder({
+    const rows = rowsFor({
       id: existing?.id ?? crypto.randomUUID(),
       personA, personB,
-      fromYear: unknown ? null : from,
-      toYear: unknown ? null : until,
+      fromYear: existing?.fromYear ?? null,
+      toYear: existing?.toYear ?? null,
       seder: existing?.seder ?? null,
       sameShiur: equals,
       topic: topic.trim(),
       unverified: existing?.unverified ?? false,
       createdBy: existing?.createdBy ?? null,
       version: existing?.version,
-    }, sedarim, !existing, () => crypto.randomUUID())
+    }, unknown ? [] : stretches, sedarim, !existing, () => crypto.randomUUID())
+    const saved = data.chavrutot.filter((c) => c.id !== existing?.id)
     for (const row of rows) {
-      const wrong = chavrutaProblem(row, data.chavrutot, thisYear)
-      const where = rows.length > 1 && row.seder ? `${t.sederNames[row.seder]}: ` : ''
+      const wrong = chavrutaProblem(row, saved, thisYear)
+      const which = rows.length > 1 && [formatYears(row.fromYear, row.toYear), row.seder && t.sederNames[row.seder]].filter(Boolean).join(' · ')
+      const where = which ? `${which}: ` : ''
       if (wrong === 'overlap') return setProblem(where + (pairRows.some((c) => c.unverified && c.seder === row.seder) ? t.overlapUnverified : t.problems.overlap))
       if (wrong) return setProblem(t.problems[wrong])
     }
@@ -222,10 +230,20 @@ export function ChavrutaForm({ draft, onClose }: { draft: ChavrutaDraft; onClose
       <form onSubmit={submit}>
         <SideField label={t.who} side={a} onChange={setA} />
         <SideField label={t.withWhom} side={b} onChange={setB} />
-        <div className="pair">
-          {yearSelect(t.from, from, (y) => { setFrom(y); if (y > until) setUntil(y) })}
-          {yearSelect(t.to, until, (y) => { setUntil(y); if (y < from) setFrom(y) })}
-        </div>
+        {stretches.map(({ from, to }, i) => {
+          const set = (years: Years) => setStretches(stretches.map((s, at) => (at === i ? years : s)))
+          return (
+            <div className="stretch" key={i} role="group" aria-label={t.stretchN(i + 1)}>
+              {yearSelect(t.from, from, (y) => set({ from: y, to: Math.max(y, to) }))}
+              {yearSelect(t.to, to, (y) => set({ from: Math.min(y, from), to: y }))}
+              {stretches.length > 1 && (
+                <button type="button" className="quiet" disabled={unknown} aria-label={`${t.removeStretch}: ${formatYears(from, to)}`} title={t.removeStretch}
+                  onClick={() => setStretches(stretches.filter((_, at) => at !== i))}><Icon name="close" /></button>
+              )}
+            </div>
+          )
+        })}
+        {!unknown && <button type="button" className="quiet more-years" onClick={addStretch}><Icon name="add" />{t.addStretch}</button>}
         <label className="check"><input type="checkbox" checked={unknown} onChange={(e) => setUnknown(e.target.checked)} /> {t.dontRemember}</label>
         <SederChoice value={sedarim} onChange={setSedarim} />
         {agesDiffer && (

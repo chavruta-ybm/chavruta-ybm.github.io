@@ -63,7 +63,7 @@ export const t = {
   reports: 'דיווחים על טעויות', reportsIntro: 'חברים דיווחו שמשהו כאן לא נכון. אחרי התיקון לוחצים "טופל", והדיווח יורד מהרשימה.', noReports: 'אין דיווחים שמחכים.', reportDone: 'טופל',
   similar: 'יש כבר אדם בשם דומה. אם זה אותו אדם, לוחצים על השם שלו:', itIs: (who: string) => `זה ${who}`, didYouMean: (name: string) => `אולי ${name}?`,
   confirmNew: (who: string, similar: string[]) => `${similar.length === 1 ? `${similar[0]} כבר נמצא ברשימה` : `כבר נמצאים ברשימה: ${similar.join('; ')}`}. האם ${who} הוא באמת אדם אחר?`, newYes: 'כן, אדם חדש',
-  from: 'משנת', to: 'עד שנת', dontRemember: 'לא זוכרים באילו שנים',
+  from: 'משנת', to: 'עד שנת', addStretch: 'הייתה הפסקה? להוסיף עוד שנים', removeStretch: 'הסרת השנים האלה', stretchN: (n: number) => `תקופה ${n}`, dontRemember: 'לא זוכרים באילו שנים',
   seder: 'סדר', noSeder: 'לא צוין', several: 'אפשר לבחור כמה',
   sederNames: { morning: 'סדר בוקר', lunch: 'הפסקת צהריים', noon: 'סדר צהריים', evening: 'סדר ערב', emuna: 'סדר אמונה' } as Record<Seder, string>,
   level: 'בוגר וצעיר', levels: { equal: 'באותה רמה', byAge: 'לפי המחזור' },

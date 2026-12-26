@@ -160,17 +160,18 @@ export class SupabaseStore implements Store {
   }
 
   private async write<T extends { id: string; version?: string }>(table: string, rows: T[], toRow: (row: T) => { id: string }) {
-    // Ids are made on the client, so repeating a save that half-failed is harmless.
+    // Changes go first: a new row may take years that the changed one gave up. Ids are made on the client,
+    // so repeating the adding is harmless.
     const added = rows.filter((r) => !r.version).map(toRow)
-    if (added.length) {
-      const { error } = await this.db.from(table).upsert(added)
-      if (error) throw error
-    }
     for (const row of rows) {
       if (!row.version) continue
       const { data, error } = await this.db.from(table).update(toRow(row)).eq('id', row.id).eq('updated_at', row.version).select('id')
       if (error) throw error
       if (!data.length) throw new ConflictError('changed or deleted by someone else')
+    }
+    if (added.length) {
+      const { error } = await this.db.from(table).upsert(added)
+      if (error) throw error
     }
   }
 

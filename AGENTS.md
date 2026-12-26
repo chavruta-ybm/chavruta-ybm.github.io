@@ -49,7 +49,7 @@ in `.env.example` set, it runs in **shared mode** on Supabase: [docs/SETUP-SHARE
 5. **A machzor is stored as a number** and shown in letters. The form takes either (`parseNumeral`).
    **חברותא בוגרת / צעירה is never stored.** `ageText` works it out: the lower machzor is the older.
    Nothing is shown for the same machzor, a missing one, or a pair marked `sameShiur`, which means
-   "equals" whether or not they were in the same shiur. The form keeps that mark equal on all of a pair's rows. Two sedarim in the same years are two rows; the form takes several at once and saves a row for each (`rowPerSeder`).
+   "equals" whether or not they were in the same shiur. The form keeps that mark equal on all of a pair's rows. Two sedarim in the same years are two rows; the form takes several at once and saves a row for each (`rowsFor`). So it does with years that have a break between them.
 6. **Permissions live in the database.** `canDelete` only decides whether to show a button. Change a
    rule in SQL first, with a test in `database.test.ts`.
 7. **Validation exists twice**, in `chavrutaProblem` and as SQL constraints. Change both.

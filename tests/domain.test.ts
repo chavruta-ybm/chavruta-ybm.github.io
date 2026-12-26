@@ -5,7 +5,7 @@ import { describe, expect, test } from 'vitest'
 import { fromBackup, readFile, toBackup } from '../src/data/backup'
 import { onlyNew } from '../src/domain/additions'
 import { sampleData } from '../src/data/sample'
-import { buildGraph, chavrutaProblem, neighborsOf, peopleByDistance, rowPerSeder, shortestPath, treeFrom } from '../src/domain/graph'
+import { buildGraph, chavrutaProblem, neighborsOf, joinYears, peopleByDistance, rowsFor, shortestPath, treeFrom } from '../src/domain/graph'
 import { currentHebrewYear, formatYears, gematria, hebrewYear, parseNumeral } from '../src/domain/hebrew'
 import { layoutTree, NODE_H, NODE_W, packedLayout, radialLayout } from '../src/domain/layout'
 import { matchesName, sameName, similarName } from '../src/domain/search'
@@ -68,7 +68,7 @@ describe('graph', () => {
   })
   test('several sedarim are a row each, and an edited row stays itself', () => {
     let n = 0
-    const rows = (row: Chavruta, chosen: Seder[], isNew: boolean) => rowPerSeder(row, chosen, isNew, () => `new${++n}`).map((c) => [c.id, c.seder, c.version, c.unverified])
+    const rows = (row: Chavruta, chosen: Seder[], isNew: boolean) => rowsFor(row, [{ from: row.fromYear!, to: row.toYear! }], chosen, isNew, () => `new${++n}`).map((c) => [c.id, c.seder, c.version, c.unverified])
     const fresh = { ...pair('a', 'b'), id: 'x' }
     expect(rows(fresh, [], true)).toEqual([['x', null, undefined, false]])
     expect(rows(fresh, ['evening', 'morning'], true)).toEqual([['x', 'morning', undefined, false], ['new1', 'evening', undefined, false]])
@@ -76,6 +76,22 @@ describe('graph', () => {
     expect(rows(old, ['morning', 'noon'], false)).toEqual([['x', 'noon', 'v1', true], ['new2', 'morning', undefined, false]])
     expect(rows(old, ['evening', 'morning'], false)).toEqual([['x', 'morning', 'v1', true], ['new3', 'evening', undefined, false]])
     expect(rows(old, [], false)).toEqual([['x', null, 'v1', true]])
+  })
+  test('years with a break between are a row each, and years that touch are one', () => {
+    const y = (from: number, to = from) => ({ from, to })
+    expect(joinYears([y(5786), y(5781, 5782), y(5783), y(5780, 5782)])).toEqual([y(5780, 5783), y(5786)])
+    let n = 0
+    const rows = (row: Chavruta, years: { from: number; to: number }[], chosen: Seder[], isNew: boolean) =>
+      rowsFor(row, years, chosen, isNew, () => `new${++n}`).map((c) => [c.id, c.fromYear, c.toYear, c.seder, c.version])
+    const fresh = { ...pair('a', 'b', null), id: 'x' }
+    expect(rows(fresh, [], [], true)).toEqual([['x', null, null, null, undefined]])
+    expect(rows(fresh, [y(5786), y(5783)], ['noon', 'morning'], true)).toEqual([
+      ['x', 5783, 5783, 'morning', undefined], ['new1', 5783, 5783, 'noon', undefined], ['new2', 5786, 5786, 'morning', undefined], ['new3', 5786, 5786, 'noon', undefined]])
+    // The edited row keeps its own years, also when an older stretch is added.
+    const old: Chavruta = { ...pair('a', 'b', 5785, 5786), id: 'x', seder: 'noon', version: 'v1' }
+    expect(rows(old, [y(5785, 5786), y(5780)], ['noon'], false)).toEqual([['x', 5785, 5786, 'noon', 'v1'], ['new4', 5780, 5780, 'noon', undefined]])
+    expect(rows(old, [y(5780)], ['noon'], false)).toEqual([['x', 5780, 5780, 'noon', 'v1']])
+    expect(rows(old, [], ['noon'], false)).toEqual([['x', null, null, 'noon', 'v1']])
   })
   test('people past the depth limit are counted', () => {
     const t = treeFrom(buildGraph(data), 'a', 1)

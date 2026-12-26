@@ -142,16 +142,35 @@ export function shortestPaths(graph: Graph, from: string, to: string, limit: num
   return paths
 }
 
+/** Both ends included. */
+export interface Years { from: number; to: number }
+
+/** The oldest first. Years that touch or overlap are one stretch, so what is left has a break between. */
+export function joinYears(stretches: readonly Years[]): Years[] {
+  const joined: Years[] = []
+  for (const { from, to } of [...stretches].sort((a, b) => a.from - b.from)) {
+    const last = joined[joined.length - 1]
+    if (last && from <= last.to + 1) last.to = Math.max(last.to, to)
+    else joined.push({ from, to })
+  }
+  return joined
+}
+
 /**
- * The rows for a form in which several sedarim were chosen: one row for each, or one with none. The
- * row being edited stays the row of its own seder, or becomes the first one chosen if that was taken off.
+ * The rows for a form in which several sedarim, or years with a break between, were chosen: one row for
+ * each seder in each stretch of years. No stretches means unknown years, and no sedarim a row with none. The row
+ * being edited stays the row of its own seder and years, or becomes the first one chosen if those were taken off.
  */
-export function rowPerSeder(row: Chavruta, chosen: readonly Seder[], isNew: boolean, newId: () => string): Chavruta[] {
-  const sedarim = SEDARIM.filter((s) => chosen.includes(s))
-  const own = sedarim.find((s) => s === row.seder) ?? sedarim[0] ?? null
-  const others = sedarim.filter((s) => s !== own).map((seder): Chavruta =>
-    ({ ...row, id: newId(), seder, version: undefined, ...(!isNew && { unverified: false, createdBy: null }) }))
-  return [{ ...row, seder: own }, ...others]
+export function rowsFor(row: Chavruta, stretches: readonly Years[], chosen: readonly Seder[], isNew: boolean, newId: () => string): Chavruta[] {
+  const sedarim: (Seder | null)[] = SEDARIM.filter((s) => chosen.includes(s))
+  if (!sedarim.length) sedarim.push(null)
+  const years = joinYears(stretches).map((y) => ({ fromYear: y.from, toYear: y.to }))
+  const all: { fromYear: number | null; toYear: number | null }[] = years.length ? years : [{ fromYear: null, toYear: null }]
+  const ownSeder = sedarim.includes(row.seder) ? row.seder : sedarim[0] ?? null
+  const ownYears = years.find((y) => row.fromYear !== null && y.fromYear <= row.toYear! && row.fromYear <= y.toYear) ?? all[0]!
+  const others = all.flatMap((y) => sedarim.filter((s) => y !== ownYears || s !== ownSeder).map((seder): Chavruta =>
+    ({ ...row, ...y, id: newId(), seder, version: undefined, ...(!isNew && { unverified: false, createdBy: null }) })))
+  return [{ ...row, ...ownYears, seder: ownSeder }, ...others]
 }
 
 export type ChavrutaProblem = 'samePerson' | 'halfYears' | 'yearOrder' | 'yearRange' | 'overlap'
