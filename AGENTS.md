@@ -135,10 +135,10 @@ against a stand-in API.
 
 **Live site:** https://chavruta-ybm.github.io/, published by GitHub Actions. The first
 address was https://chavruta-ybm.netlify.app. The Supabase project was created in December 2026.
-Migrations `0001` to `0004` have been run on it. `0005` (unverified) has to be run before the version that uses it is pushed. Checked on the live project: without signing in, every
+Migrations `0001` to `0005` have been run on it. Checked on the live project: without signing in, every
 table and the admin functions refuse access.
 
-**In use** since 25 December 2026: members add chavrutas themselves, and the portal's list of names has been loaded.
+**In use** since 25 December 2026: members add chavrutas themselves, and the portal's list of names has been loaded. On 26 December the planned pairs of 5781 to 5785 were added: 656 chavrutas, all `unverified`, and 15 people.
 
 **Not yet tested:** the admin tools on the live site, and real phones.
 
