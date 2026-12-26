@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { Activity } from '../data/store'
-import { hebrewYear } from '../domain/hebrew'
+import { currentHebrewYear, hebrewYear } from '../domain/hebrew'
 import { fullName } from '../domain/search'
+import { buildGraph } from '../domain/graph'
+import { groupsOf, type Group } from '../domain/groups'
+import { suggestFor } from '../domain/suggest'
 import { statistics, timeline, type Day, type Pair, type Ranked } from '../domain/statistics'
-import type { Person } from '../domain/types'
+import type { Person, Snapshot } from '../domain/types'
 import { useApp } from './context'
 import { to } from './router'
 import { t } from './text'
@@ -111,18 +114,83 @@ function UseOfSite({ activity }: { activity: Activity }) {
   )
 }
 
+const GROUPS = 6
+
+function Groups({ data, me }: { data: Snapshot; me: string | null }) {
+  const { groups, bridges, inside } = useMemo(() => groupsOf(buildGraph(data)), [data])
+  const [all, setAll] = useState(false)
+  if (groups.length < 2) return null
+  const isMine = (g: Group) => g.people.some((p) => p.id === me)
+  const most = groups[0]!.people.length
+  const shown = groups.filter((g, i) => all || i < GROUPS || isMine(g))
+  return (
+    <>
+      <h3>{t.statGroups}</h3>
+      <p>{t.groupsIntro(Math.round(inside * 100))}</p>
+      <div className="stats">
+        <section className="stat wide groups">
+          {shown.map((g) => (
+            <details key={g.people[0]!.id} className={isMine(g) ? 'mine' : undefined}>
+              <summary>
+                <span className="whom">{t.groupOf(fullName(g.people[0]!))} {isMine(g) && <small className="tag">{t.myGroup}</small>}</span>
+                <span className="amount">{[t.peopleN(g.people.length), g.machzorim && t.machzorimRange(...g.machzorim)].filter(Boolean).join(' · ')}</span>
+                <span className="bar-room" aria-hidden="true"><span className="bar" style={{ width: `${(g.people.length / most) * 100}%` }} /></span>
+              </summary>
+              <p className="muted">{t.groupPairs(g.pairs)}</p>
+              <ul className="names">{g.people.map((p) => <li key={p.id}>{personLink(p)}</li>)}</ul>
+            </details>
+          ))}
+          {shown.length < groups.length && <button onClick={() => setAll(true)}>{t.moreGroups(groups.length - shown.length)}</button>}
+          <p className="muted">{t.groupsNote}</p>
+        </section>
+        {bridges.length > 0 && <Card title={t.statBridges}><Ranking rows={bridges.map((b) => ({ of: b.of, n: b.groups.length }))} amount={t.inGroups}>{personLink}</Ranking></Card>}
+      </div>
+    </>
+  )
+}
+
+const NAMED = 3
+
+function Suggestions({ data, me }: { data: Snapshot; me: string | null }) {
+  const found = useMemo(() => (me ? suggestFor(data, me, currentHebrewYear()) : []), [data, me])
+  if (data.people.find((p) => p.id === me)?.isRabbi) return null
+  const names = (people: Person[]) => [people.slice(0, NAMED).map(fullName).join(', '), people.length > NAMED && t.andMore(people.length - NAMED)].filter(Boolean).join(' ')
+  return (
+    <>
+      <h3>{t.ideas}</h3>
+      {!found.length ? <p className="muted">{me ? t.suggestNone : t.suggestWho}</p> : (
+        <>
+          <p>{t.ideasIntro}</p>
+          <ul className="stats suggest">
+            {found.map(({ of, shared, habit, mutual, sedarim }) => (
+              <li key={of.id} className="stat">
+                <h4>{personLink(of)}{of.machzor !== null && <small> {t.machzorN(of.machzor)}</small>}</h4>
+                <ul>
+                  <li>{t.suggestShared(shared.length, names(shared))}</li>
+                  {habit && <li>{[t.suggestHabit(habit.kind, habit.n), mutual && t.suggestMutual[habit.kind]].filter(Boolean).join('. ')}</li>}
+                  {sedarim.length > 0 && <li>{t.suggestSeder(sedarim.map((s) => t.sederNames[s]).join(', '))}</li>}
+                </ul>
+                <a href={to.path(me!, of.id)}>{t.suggestLink}</a>
+              </li>
+            ))}
+          </ul>
+          <p className="muted">{t.suggestNote}</p>
+        </>
+      )}
+    </>
+  )
+}
+
 /** For everyone: what the whole tree says, and how much the site is used. */
 export function StatsView() {
-  const { data, store } = useApp()
+  const { data, store, me } = useApp()
   const [withUnverified, setWithUnverified] = useState(true)
   const [activity, setActivity] = useState<Activity | null>(null)
   // Without it the rest of the page is the same.
   useEffect(() => void store.activity?.().then(setActivity, console.error), [store, data])
   const unverified = data.chavrutot.filter((c) => c.unverified).length
-  const s = useMemo(
-    () => statistics(withUnverified ? data : { ...data, chavrutot: data.chavrutot.filter((c) => !c.unverified) }),
-    [data, withUnverified],
-  )
+  const counted = useMemo(() => (withUnverified ? data : { ...data, chavrutot: data.chavrutot.filter((c) => !c.unverified) }), [data, withUnverified])
+  const s = useMemo(() => statistics(counted), [counted])
   const { web } = s
 
   return (
@@ -165,6 +233,9 @@ export function StatsView() {
         {s.bySeder.length > 0 && <Card title={t.statBySeder} note={t.bySederNote}><Bars rows={s.bySeder} name={(x) => t.sederNames[x]} id={(x) => x} /></Card>}
         {s.topics.length > 0 && <Card title={t.statTopics}><Bars rows={s.topics} name={(x) => x} id={(x) => x} /></Card>}
       </div>
+
+      <Groups data={counted} me={me} />
+      <Suggestions data={data} me={me} />
 
       {activity && <UseOfSite activity={activity} />}
       <p className="muted">{t.statsNote}</p>
