@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { readFile, toBackup } from '../data/backup'
 import { enter, takeInvite } from '../data/invite'
 import { sampleData } from '../data/sample'
-import { ConflictError, type Session, type Store, type Suggestion } from '../data/store'
+import { ConflictError, type Contributor, type Session, type Store, type Suggestion } from '../data/store'
 import { onlyNew } from '../domain/additions'
 import { buildGraph, mostConnected } from '../domain/graph'
 import { fullName } from '../domain/search'
@@ -18,6 +18,7 @@ import { PathView } from './PathView'
 import { PeopleView } from './PeopleView'
 import { PersonPanel } from './PersonPanel'
 import { SearchButton } from './SearchButton'
+import { StatsView } from './StatsView'
 import { SuggestionsView } from './SuggestionsView'
 import { go, to, useRoute } from './router'
 import { TreeView } from './TreeView'
@@ -51,6 +52,7 @@ export function App({ store }: { store: Store }) {
   const [session, setSession] = useState<Session | null>(null)
   const [data, setData] = useState<Snapshot | null>(null)
   const [suggestions, setSuggestions] = useState<Suggestion[]>([])
+  const [contributors, setContributors] = useState<Contributor[] | null>(null)
   const [othersChanges, setOthersChanges] = useState<number[]>([])
   const [seenChange, setSeenChange] = usePreference('seen-change')
   const [failed, setFailed] = useState(false)
@@ -66,11 +68,13 @@ export function App({ store }: { store: Store }) {
     try {
       const s = await enter(store)
       if (s.status === 'ready') {
-        const [loaded, waiting, changes] = await Promise.all([
+        const [loaded, waiting, changes, added] = await Promise.all([
           store.load(), store.corrections?.pending() ?? [],
           // Only for a number in the menu: without it the app works all the same.
           (s.isAdmin && store.admin?.history(100, s.userId).catch((e: unknown) => { console.error(e); return [] })) || [],
+          store.contributors?.().catch((e: unknown) => { console.error(e); return null }) ?? null,
         ])
+        setContributors(added)
         setOthersChanges(changes.map((c) => c.id))
         setData(loaded)
         setSuggestions(waiting)
@@ -126,7 +130,7 @@ export function App({ store }: { store: Store }) {
   const admin = (session.isAdmin && store.admin) || null
   const app: AppState = {
     admin,
-    store, session, data, graph, me: has(me), suggestions, setMe,
+    store, session, data, graph, me: has(me), suggestions, contributors, setMe,
     news: admin ? othersChanges.filter((id) => id > Number(seenChange)).length : 0,
     seenChange: seenChange === null ? null : Number(seenChange), setSeenChange: (id) => setSeenChange(String(id)),
     change, notify: setNotice,
@@ -145,6 +149,7 @@ export function App({ store }: { store: Store }) {
           {tab('tree', to.tree(), has(me) ? t.myTree : t.tree)}
           {tab('people', to.people(), t.people)}
           {tab('path', to.path(has(me)), t.connection)}
+          {tab('stats', to.stats(), t.stats)}
         </nav>
         <SearchButton />
         <button className="primary add" onClick={() => setDraft({ withPerson: has(me) })} aria-label={t.add}><Icon name="add" /><span className="wide">{t.add}</span><span className="short">{t.addShort}</span></button>
@@ -169,6 +174,8 @@ export function App({ store }: { store: Store }) {
         <WhoAmI onSkip={() => setMe(SKIPPED)} />
       ) : route.view === 'people' ? (
         <main><PeopleView /></main>
+      ) : route.view === 'stats' ? (
+        <main><StatsView /></main>
       ) : route.view === 'history' && admin ? (
         <main><HistoryView admin={admin} /></main>
       ) : route.view === 'members' && admin ? (

@@ -1,6 +1,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import type { Chavruta, Person, Seder, Snapshot } from '../domain/types'
-import { ConflictError, type AdminTools, type Change, type Corrections, type Member, type Session, type Store, type Suggestion } from './store'
+import { ConflictError, type AdminTools, type Change, type Contributor, type Corrections, type Member, type Session, type Store, type Suggestion } from './store'
 
 interface PersonRow {
   id: string
@@ -136,6 +136,11 @@ export class SupabaseStore implements Store {
   async save({ people = [], chavrutot = [] }: Partial<Snapshot>) {
     await this.write('people', people, fromPerson)
     await this.write('chavrutot', chavrutot, fromChavruta)
+  }
+
+  async contributors(): Promise<Contributor[]> {
+    const rows = (await this.call('contributors')) as { user_id: string; person_id: string | null; name: string | null }[]
+    return rows.map((r) => ({ id: r.user_id, personId: r.person_id, name: r.name }))
   }
 
   private async write<T extends { id: string; version?: string }>(table: string, rows: T[], toRow: (row: T) => { id: string }) {

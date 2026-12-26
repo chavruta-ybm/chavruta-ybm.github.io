@@ -30,9 +30,9 @@ in `.env.example` set, it runs in **shared mode** on Supabase: [docs/SETUP-SHARE
 
 | Path | What it holds |
 |---|---|
-| `src/domain/` | Plain TypeScript, no browser or React. `types.ts` data model, `graph.ts` tree, shortest path and validation, `layout.ts` radial layout, `kinship.ts` the family names on the badges (אבא, דוד…), relative to whoever is in the middle, `hebrew.ts` years and gematria, `search.ts` names |
+| `src/domain/` | Plain TypeScript, no browser or React. `types.ts` data model, `graph.ts` tree, shortest path and validation, `layout.ts` radial layout, `kinship.ts` the family names on the badges (אבא, דוד…), relative to whoever is in the middle, `hebrew.ts` years and gematria, `search.ts` names, `statistics.ts` the numbers of the statistics page |
 | `src/data/store.ts` | The interface between the app and its storage. `deviceStore.ts` and `supabaseStore.ts` implement it; `index.ts` picks one |
-| `src/ui/` | React. `App.tsx` loading and shell, `TreeView.tsx`, `PersonPanel.tsx`, `PeopleView.tsx`, `PathView.tsx`, `SearchButton.tsx`, `HistoryView.tsx`, `MembersView.tsx` and `SuggestionsView.tsx` (admins), `forms.tsx`, `Icon.tsx` the symbols on action buttons, `text.ts` every visible string |
+| `src/ui/` | React. `App.tsx` loading and shell, `TreeView.tsx`, `PersonPanel.tsx`, `PeopleView.tsx`, `PathView.tsx`, `StatsView.tsx`, `SearchButton.tsx`, `AddedBy.tsx` who added a row, `HistoryView.tsx`, `MembersView.tsx` and `SuggestionsView.tsx` (admins), `forms.tsx`, `Icon.tsx` the symbols on action buttons, `text.ts` every visible string |
 | `supabase/migrations/` | The whole backend: tables, constraints, permissions, history |
 | `tests/` | `postgres.ts` runs the real migrations in an in-process Postgres, for `database.test.ts`, `admin.test.ts`, `members.test.ts` and `corrections.test.ts` |
 | `.github/workflows/publish.yml` | Every push to `main`: tests, build, GitHub Pages |
@@ -70,7 +70,9 @@ in `.env.example` set, it runs in **shared mode** on Supabase: [docs/SETUP-SHARE
 13. **Family names** (`kinship.ts`, owner's decisions): a brother is an equal, so two sons of one father are brothers only in the same machzor;
     otherwise "בן אחר של אבא". A brother's father, brother and son are father, brother and nephew. A rabbi is a father to a student unless the machzorim
     or the mark on the pair say otherwise. A badge is by all the years, also when one year is chosen, and by every chain that is as short; of several names, `kinRank` picks one, the same from both sides. A link with a missing machzor is "חברותא". A test runs every chain of up to five and checks that both directions agree.
-14. **Migrations are never edited once run.** Add a new numbered file. Tests run all of them in order.
+14. **Every member sees who added a row** (owner's decision), from `created_by`, by the button of `AddedBy.tsx`. `contributors()` in
+    `0008_who_added.sql` gives names only, never emails. A list that was loaded is by whoever loaded it.
+15. **Migrations are never edited once run.** Add a new numbered file. Tests run all of them in order.
 
 ## Admin tools
 
@@ -143,7 +145,7 @@ against a stand-in API.
 
 **Live site:** https://chavruta-ybm.github.io/, published by GitHub Actions. The first
 address was https://chavruta-ybm.netlify.app. The Supabase project was created in December 2026.
-Migrations `0001` to `0007` have been run on it. Checked on the live project: without signing in, every
+Migrations `0001` to `0007` have been run on it, `0008` not yet. Checked on the live project: without signing in, every
 table and the admin functions refuse access.
 
 **In use** since 25 December 2026: members add chavrutas themselves, and the portal's list of names has been loaded. On 26 December the planned pairs of 5781 to 5785 were added: 656 chavrutas, all `unverified`, and 15 people.

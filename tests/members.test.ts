@@ -63,3 +63,26 @@ test('a new link replaces the old one', async () => {
   expect(await value(NEWCOMER, `join_yeshiva('right-code')`)).toBe(false)
   expect(await value(NEWCOMER, `join_yeshiva('${fresh}')`)).toBe(true)
 })
+
+test('every member sees who added what is in the tree, by name and never by email', async () => {
+  await db.exec(`update auth.users set raw_user_meta_data = '{"full_name": "From Google"}'`)
+  const list = async (user: string) => (await db.as(user, 'select * from contributors() order by user_id')).rows
+  expect(await list(OTHER)).toEqual([])
+  await add(MEMBER, 20)
+  await add(ADMIN, 21)
+  const google = { person_id: null, name: 'From Google' }
+  expect(await list(OTHER)).toEqual([{ user_id: ADMIN, ...google }, { user_id: MEMBER, ...google }])
+  // Known in the tree: as that person, without the name from Google.
+  await db.as(MEMBER, `select claim_person('${uuid(20)}')`)
+  await setRole(ADMIN, MEMBER, 'blocked')
+  expect((await list(OTHER))[1]).toEqual({ user_id: MEMBER, person_id: uuid(20), name: null })
+  await expect(list(MEMBER)).rejects.toThrow(/members only/)
+  await expect(list(NEWCOMER)).rejects.toThrow(/members only/)
+  await expect(db.as(null, 'select * from contributors()')).rejects.toThrow(/permission denied/)
+})
+test('whoever added only a chavruta is there too', async () => {
+  await add(ADMIN, 20)
+  await add(ADMIN, 21)
+  await db.as(MEMBER, `insert into chavrutot (id, person_a, person_b) values ('${uuid(30)}', '${uuid(20)}', '${uuid(21)}')`)
+  expect((await db.as(OTHER, 'select user_id from contributors()')).rows).toContainEqual({ user_id: MEMBER })
+})

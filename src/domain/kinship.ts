@@ -41,7 +41,7 @@ const sameLevel = (a: Person, b: Person) => familyStep(a, b, []) === 'equal'
  * brother. What follows from that:
  * - A brother's brother, father and son are a brother, the father and a nephew, and so on up and down.
  * - Two sons of one father are brothers only if they are of the same machzor, and so are two
- *   fathers of one son. Otherwise the second is no relative, nor is whoever comes after him, except
+ *   fathers of one son. Otherwise the second is no relative, nor are his sons, but
  *   another father of his, of the first one's machzor: the father's brother, to whom the first is a nephew.
  */
 function nextPlace(from: Place | undefined, graph: Graph, a: string, b: string): Place | undefined {
@@ -52,14 +52,13 @@ function nextPlace(from: Place | undefined, graph: Graph, a: string, b: string):
     case 'equal':
       return down === 0 ? { kin: [up + 1, 1], below, above: [] } : from
     case 'younger':
-      if (from.other) return undefined
-      return { kin: [up, down + 1], below, above: [...above, person], other: below !== null && down === 0 && !sameLevel(below, other) }
+      return { kin: [up, down + 1], below, above: [...above, person], other: from.other || (below !== null && down === 0 && !sameLevel(below, other)) }
     case 'older': {
       if (down === 0) return { kin: [up + 1, 0], below: person, above }
       const father = above[above.length - 1]
       if (!father) return { kin: [up, 0], below: person, above } // a brother's father
       if (!sameLevel(father, other)) return undefined
-      return { kin: down === 1 ? [up + 1, 1] : [up, down - 1], below, above: above.slice(0, -1) } // as a brother of the father we came through
+      return { kin: down === 1 ? [up + 1, 1] : [up, down - 1], below, above: above.slice(0, -1), other: down > 1 && from.other } // as a brother of the father we came through
     }
     default:
       return undefined

@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react'
-import type { AdminTools, Session, Store, Suggestion } from '../data/store'
+import type { AdminTools, Contributor, Session, Store, Suggestion } from '../data/store'
 import type { Graph } from '../domain/graph'
 import type { Chavruta, Person, Snapshot } from '../domain/types'
 
@@ -14,6 +14,8 @@ export interface AppState {
   me: string | null
   /** Changes to people's details that wait for an admin: your own, or everybody's for an admin. */
   suggestions: Suggestion[]
+  /** Who added what is in the tree. Null when that is not known here: on one device, or if it did not load. */
+  contributors: Contributor[] | null
   /** For an admin: how many changes others made since the admin last looked at them, on this device. */
   news: number
   /** The newest change the admin has seen. Null before the first look. */

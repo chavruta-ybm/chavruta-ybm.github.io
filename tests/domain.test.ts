@@ -1,3 +1,4 @@
+import { statistics, top } from '../src/domain/statistics'
 import { isNamed, kinStepsText, kinText } from '../src/ui/period'
 import { kinAlong, kinOf, kinSteps } from '../src/domain/kinship'
 import { describe, expect, test } from 'vitest'
@@ -289,7 +290,7 @@ describe('kinship', () => {
       })
       for (const [id, kin] of kinOf(g, 'a', isNamed)) {
         const back = kinText(kinOf(g, id, isNamed).get('a'))
-        if (!back || kinText(kin) === 'נכדוד' || back === 'נכדוד') continue
+        if (kinText(kin) === 'נכדוד') continue // the other side of it has no name
         compared++
         expect(back).toBe(opposite[kinText(kin)])
       }
@@ -339,6 +340,10 @@ describe('kinship', () => {
     expect(line([50, 55, 55, 60, 60])).toEqual(['בן', 'בן', 'נכד', 'נכד'])
     expect(line([50, 50, 50, 55, 55])).toEqual(['אח', 'אח', 'אחיין', 'אחיין'])
     expect(line([50, 45, 45, 45, 50, 50])).toEqual(['אבא', 'דוד', 'דוד', 'בן דוד', 'בן דוד'])
+  })
+  test('a long chain through another son has a name from both sides', () => {
+    expect(line([45, 46, 47, 46, 45, 47]).at(-1)).toBe('אחיין')
+    expect(line([47, 45, 46, 47, 46, 45]).at(-1)).toBe('דוד')
   })
   test('marked as equals, although their machzorim differ', () => expect(line([50, 45, 47], [1])).toEqual(['אבא', 'דוד']))
   test('no name after a missing machzor, or for whoever is no relative', () => {
@@ -391,5 +396,52 @@ describe('kinship', () => {
       if (there?.join() === '1,1') expect([machzorim, last]).toEqual([machzorim, first])
     }
     expect(both).toBeGreaterThan(300)
+  })
+})
+
+describe('statistics', () => {
+  const p = (id: string, machzor: number | null, isRabbi = false) => ({ ...person(id), firstName: id, lastName: '', machzor, isRabbi })
+  const row = (a: string, b: string, from?: number, to = from, more = {}) => ({ ...pair(a, b, from ?? 5780, to), ...(from === undefined && { fromYear: null, toYear: null }), id: `${a}${b}${from}${JSON.stringify(more)}`, seder: null, topic: '', ...more })
+  // a-b-c-d-e in a line, f with a rabbi apart, and g with no one.
+  const data: Snapshot = {
+    people: [p('a', 40), p('b', 41), p('c', 41), p('d', 48), p('e', null), p('f', 50), p('r', 1, true), p('g', 40)],
+    chavrutot: [
+      row('a', 'b', 5780, 5782, { seder: 'morning', topic: 'שבת' }), row('a', 'b', 5782, 5783, { seder: 'noon', topic: 'שבת' }), row('b', 'c', 5786, 5786, { seder: 'morning', topic: 'שבת ' }),
+      row('c', 'd'), row('d', 'e', 5786, 5787, { seder: 'morning' }), row('f', 'r', 5786),
+    ],
+  }
+  const s = statistics(data)
+  test('counts pairs and not rows, and nobody who has no chavruta', () => {
+    expect([s.people, s.pairs]).toEqual([7, 5])
+    expect(s.byYear.map((y) => [y.of, y.n])).toEqual([[5780, 1], [5781, 1], [5782, 1], [5783, 1], [5784, 0], [5785, 0], [5786, 3], [5787, 1]])
+    expect(s.bySeder).toEqual([{ of: 'morning', n: 3 }, { of: 'noon', n: 1 }])
+    expect(s.topics).toEqual([{ of: 'שבת', n: 2 }])
+  })
+  test('the highest first', () => {
+    expect(s.mostChavrutot.slice(0, 4).map((r) => [r.of.id, r.n])).toEqual([['b', 2], ['c', 2], ['d', 2], ['a', 1]])
+    expect(s.longest.map((r) => [r.of.map((x) => x.id).join(''), r.n])).toEqual([['ab', 4], ['de', 2]])
+    expect(s.widestGap.map((r) => [r.of.map((x) => x.id).join(''), r.n])).toEqual([['cd', 7], ['ab', 1]])
+    expect(s.sameMachzor).toEqual({ n: 1, of: 3 })
+  })
+  test('the web: who is farthest and who is in the middle, in the largest group only', () => {
+    expect(s.web).toMatchObject({ people: 5, average: 2, farthest: { links: 4, pairs: 1 } })
+    expect(s.web!.farthest.of.map((x) => x.id)).toEqual(['a', 'e'])
+    expect(s.web!.center.map((r) => [r.of.id, r.n])).toEqual([['c', 1.5], ['b', 1.75], ['d', 1.75]])
+  })
+  test('those level with the last one are all shown, or none if there are many', () => {
+    const rows = (...ns: number[]) => ns.map((n, of) => ({ of, n }))
+    expect(top(rows(9, 8, 7, 6, 5, 5, 4), (a, b) => a - b)).toHaveLength(6)
+    expect(top(rows(9, ...Array(20).fill(1)), (a, b) => a - b)).toHaveLength(1)
+    expect(top(rows(...Array(20).fill(1)), (a, b) => a - b)).toHaveLength(5)
+  })
+  test('an empty tree has no numbers, and does not fail', () => {
+    expect(statistics({ people: [p('a', 1)], chavrutot: [] })).toMatchObject({ people: 0, pairs: 0, byYear: [], mostChavrutot: [], sameMachzor: null, web: null })
+  })
+  test('a large tree is quick', () => {
+    const people = Array.from({ length: 1200 }, (_, i) => p(`p${i}`, 40))
+    const chavrutot = people.slice(1).flatMap((x, i) => [row(x.id, `p${(i * 7) % (i + 1)}`, 5780), row(x.id, `p${(i * 13) % (i + 1)}`, 5781)])
+    const start = performance.now()
+    expect(statistics({ people, chavrutot }).web!.people).toBe(1200)
+    expect(performance.now() - start).toBeLessThan(3000)
   })
 })

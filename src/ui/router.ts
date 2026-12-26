@@ -3,6 +3,7 @@ import { useSyncExternalStore } from 'react'
 export type Route =
   | { view: 'tree'; id: string | null }
   | { view: 'people' }
+  | { view: 'stats' }
   | { view: 'history' }
   | { view: 'members' }
   | { view: 'suggestions' }
@@ -10,7 +11,7 @@ export type Route =
 
 export function parseRoute(hash: string): Route {
   const [view, a, b] = hash.replace(/^#\/?/, '').split('/')
-  if (view === 'people' || view === 'history' || view === 'members' || view === 'suggestions') return { view }
+  if (view === 'people' || view === 'stats' || view === 'history' || view === 'members' || view === 'suggestions') return { view }
   // "-" stands for a first person not chosen yet.
   if (view === 'path') return { view, a: a && a !== '-' ? a : null, b: b || null }
   return { view: 'tree', id: (view === 'tree' && a) || null }
@@ -19,6 +20,7 @@ export function parseRoute(hash: string): Route {
 export const to = {
   tree: (id?: string | null) => (id ? `#/tree/${id}` : '#/tree'),
   people: () => '#/people',
+  stats: () => '#/stats',
   history: () => '#/history',
   members: () => '#/members',
   suggestions: () => '#/suggestions',

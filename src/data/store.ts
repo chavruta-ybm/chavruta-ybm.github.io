@@ -34,6 +34,16 @@ export interface Member {
   personId: string | null
 }
 
+/** Whoever added something to the tree. For everyone, so without the email. */
+export interface Contributor {
+  /** Account, as in `createdBy`. */
+  id: string
+  /** Who they are in the tree, if known. */
+  personId: string | null
+  /** As in their Google account, only when `personId` is not known. */
+  name: string | null
+}
+
 /** A change to somebody's details that waits for an admin. */
 export interface Suggestion {
   id: string
@@ -103,6 +113,8 @@ export interface Store {
   deleteChavruta(id: string): Promise<void>
   /** Refused while the person still has chavrutas. */
   deletePerson(id: string): Promise<void>
+  /** Shared mode only: who added the rows that are there now. */
+  contributors?(): Promise<Contributor[]>
   /** Shared mode only. Without it, everyone edits everything. */
   readonly corrections?: Corrections
   /** Shared mode only. */

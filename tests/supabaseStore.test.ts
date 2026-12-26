@@ -116,3 +116,9 @@ test('a delete the database ignored is reported as a failure', async () => {
 test('nobody is signed in at first', async () => {
   expect(await storeWith(() => []).store.session()).toEqual({ status: 'signedOut' })
 })
+
+test('who added what is asked for in one call', async () => {
+  const { store, calls } = storeWith(() => [{ user_id: 'u', person_id: 'p1', name: null }])
+  expect(await store.contributors()).toEqual([{ id: 'u', personId: 'p1', name: null }])
+  expect(calls[0]!.url.pathname).toBe('/rest/v1/rpc/contributors')
+})

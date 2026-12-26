@@ -5,6 +5,7 @@ import { kinOf } from '../domain/kinship'
 import { fullName } from '../domain/search'
 import type { Chavruta, Person } from '../domain/types'
 import { useApp } from './context'
+import { AddedBy } from './AddedBy'
 import { save } from './forms'
 import { ageText, detailsText, isNamed, kinText, whenText } from './period'
 import { go, to } from './router'
@@ -117,6 +118,7 @@ export function PersonPanel({ person, folded, onFold }: { person: Person; folded
                   aria-label={`${t.edit}: ${fullName(other)}, ${whenText(c)}`}>
                   <Icon name="edit" />{t.edit}
                 </button>
+                <AddedBy row={c} of={`${fullName(other)}, ${whenText(c)}`} />
               </div>
             ))}
           </li>
@@ -124,6 +126,7 @@ export function PersonPanel({ person, folded, onFold }: { person: Person; folded
       </ul>
 
       <footer>
+        <AddedBy key={person.id} row={person} of={fullName(person)} />
         {!(isMe && direct) && <button className="quiet" onClick={() => app.editPerson(person)}><Icon name="edit" />{direct ? t.editPerson : t.suggestEdit}</button>}
         {app.admin && <button className="quiet" onClick={() => app.mergeInto(person)}><Icon name="merge" />{t.mergeOpen}</button>}
         {canDelete(app.session, person) && (

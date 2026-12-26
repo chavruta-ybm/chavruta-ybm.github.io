@@ -79,6 +79,7 @@ export const t = {
     overlap: 'החברותא הזאת כבר רשומה לשנים ולסדר האלה.',
   } as Record<ChavrutaProblem, string>,
 
+  whoAdded: 'מי הוסיף?', addedBy: (name: string) => `הוסיף לעץ: ${name}`, addedByMe: 'הוספתם לעץ בעצמכם',
   unverified: 'לא מאומת', verifyYes: 'כן, למדנו יחד', denyYes: 'לא למדנו יחד', didYou: 'למדתם יחד?',
   confirmDeny: (partner: string, when: string) => `לא למדת עם ${partner}? ${when}. החברותא הזאת תוסר מהעץ.`,
   confirmVerify: (partner: string, when: string) => `למדת עם ${partner}? ${when}`,
@@ -92,6 +93,15 @@ export const t = {
   first: 'אדם ראשון', second: 'אדם שני',
   direct: 'למדו יחד כחברותא.', steps: (n: number) => `שרשרת של ${n} חברותות מחברת ביניהם.`,
   noPath: 'עדיין אין שרשרת חברותות ביניהם. אולי חסרה בעץ חברותא שמחברת.',
+
+  stats: 'סטטיסטיקה', countUnverified: (n: number) => (n === 1 ? 'לספור גם חברותא אחת שעוד לא אומתה' : `לספור גם ${n} חברותות שעוד לא אומתו`),
+  statPeople: 'אנשים עם חברותא', statPairs: 'זוגות שלמדו יחד', statSameMachzor: 'מהזוגות הם מאותו מחזור', statAverage: 'חברותות בממוצע בין שני אנשים',
+  statFarthest: 'הכי רחוקים זה מזה', farthestMore: (n: number) => (n === 1 ? 'יש עוד זוג אחד רחוק באותה מידה.' : `יש עוד ${n} זוגות רחוקים באותה מידה.`),
+  statMost: 'הכי הרבה חברותות', statLongest: 'הכי הרבה שנים יחד', yearsN: (n: number) => (n === 2 ? 'שנתיים' : n > 10 ? `${n} שנה` : `${n} שנים`),
+  statCenter: 'הכי קרובים לכולם', centerNote: (n: number) => `מתוך ${n} האנשים שיש ביניהם שרשרת.`, linksAway: (n: string) => `${n} חברותות בממוצע`,
+  statGap: 'הפרש המחזורים הכי גדול', machzorimN: (n: number) => (n === 1 ? 'מחזור אחד' : `${n} מחזורים`),
+  statByYear: 'זוגות בכל שנה', statBySeder: 'זוגות בכל סדר', bySederNote: 'זוג שלמד בכמה סדרים נספר בכל אחד מהם.', statTopics: 'מה לומדים',
+  statsNote: 'לפי מה שרשום בעץ עד עכשיו. ככל שיוסיפו עוד חברותות, המספרים ישתנו.',
 
   demo: 'גרסת הדגמה: השמות מומצאים, ושינויים נמחקים ברענון הדף.', demoMenu: 'בהדגמה אין שמירה וגיבוי.',
   onDevice: 'הנתונים שמורים רק במכשיר הזה.',
