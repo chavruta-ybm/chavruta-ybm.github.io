@@ -1,5 +1,5 @@
 import { kinText } from '../src/ui/period'
-import { kinAlong, kinOf } from '../src/domain/kinship'
+import { kinAlong, kinNames, kinOf } from '../src/domain/kinship'
 import { describe, expect, test } from 'vitest'
 import { fromBackup, readFile, toBackup } from '../src/data/backup'
 import { onlyNew } from '../src/domain/additions'
@@ -274,5 +274,21 @@ describe('kinship', () => {
     expect(line([50, null, 40])).toEqual(['', ''])
     expect(line([50, 55, 45, 60])).toEqual(['בן', '', ''])
     expect(line([50, 50, 45])).toEqual(['אח', ''])
+  })
+  test('a chain with no name of its own is told in the fewest names, the nearest first', () => {
+    const names = (machzorim: (number | null)[]) => {
+      const ids = machzorim.map((_, i) => `p${i}`)
+      const g = buildGraph({
+        people: ids.map((id, i) => ({ ...person(id), machzor: machzorim[i]! })),
+        chavrutot: ids.slice(1).map((id, i) => pair(ids[i]!, id, 5780)),
+      })
+      return kinNames(ids, g, kinText)
+    }
+    expect(names([50, 48, 48, 45, 40, 40])).toEqual(['דוד', 'סבא', 'אח'])
+    expect(names([50, 55, 45])).toEqual(['בן', 'אבא'])
+    expect(names([50, 48, 45])).toEqual(['סבא'])
+    expect(names([50, 50, 52, 54])).toEqual(['אחיין', 'בן']) // not אח, נכד: the longer name first
+    expect(names([50, 48, 46, 44, 42, 40])).toEqual(['סבא רבה־רבה', 'אבא'])
+    expect(names([50, 48, null, 40])).toEqual([])
   })
 })

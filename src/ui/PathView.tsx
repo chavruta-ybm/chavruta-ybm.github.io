@@ -1,6 +1,6 @@
 import { Fragment } from 'react'
 import { shortestPath } from '../domain/graph'
-import { kinAlong, relation } from '../domain/kinship'
+import { kinNames } from '../domain/kinship'
 import { fullName } from '../domain/search'
 import { useApp } from './context'
 import { PersonPicker } from './PersonPicker'
@@ -15,21 +15,17 @@ export function PathView({ a, b }: { a: string | null; b: string | null }) {
   const path = first && second ? shortestPath(graph, first, second) : null
   const steps = path ? path.length - 1 : 0
 
-  /** "משה הוא סבא של אבי". Told about the other one when one of them is you. */
+  /** "משה הוא סבא של אבי", or "אח של סבא של אבי" when no one name fits. Told about the other one when one of them is you. */
   function kinship(chain: string[]): string {
-    const say = (way: string[]) => {
-      const [of, who] = [way[0]!, way[way.length - 1]!]
-      const kin = kinText(kinAlong(way, graph))
-      const name = (id: string) => fullName(graph.people.get(id)!)
-      if (!kin) return ''
-      return of === me ? t.kinIsYours(name(who), kin) : who === me ? t.youAreKin(kin, name(of)) : t.kinIs(name(who), kin, name(of))
-    }
     const back = [...chain].reverse()
-    // Some have a name one way only: a נכדוד has no name for the other one.
-    const text = back[0] === me ? say(back) || say(chain) : say(chain) || say(back)
-    if (text) return text
-    const unknown = chain.slice(1).some((id, i) => relation(graph.people.get(chain[i]!)!, graph.people.get(id)!, graph.adjacency.get(id)!.get(chain[i]!)!) === null)
-    return unknown ? t.kinUnknown : t.noKin
+    const ways = (back[0] === me ? [back, chain] : [chain, back]).map((way) => ({ way, names: kinNames(way, graph, kinText) }))
+    // One name is better, even if only the other way has it: a נכדוד has no name for the other one.
+    const { way, names } = ways.find((w) => w.names.length === 1) ?? ways[0]!
+    if (names.length === 0) return t.kinUnknown
+    const [of, who] = [way[0]!, way[way.length - 1]!]
+    const kin = t.kinOfKin([...names].reverse())
+    const name = (id: string) => fullName(graph.people.get(id)!)
+    return of === me ? t.kinIsYours(name(who), kin) : who === me ? t.youAreKin(kin, name(of)) : t.kinIs(name(who), kin, name(of))
   }
 
   return (

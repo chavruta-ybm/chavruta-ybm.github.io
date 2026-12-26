@@ -43,3 +43,21 @@ export function kinOf(tree: Tree, graph: Graph): Map<string, Kin> {
 export function kinAlong(path: string[], graph: Graph): Kin | undefined {
   return path.slice(1).reduce<Kin | undefined>((kin, id, i) => nextKin(kin, graph, path[i]!, id), [0, 0])
 }
+
+/**
+ * A chain in the fewest names, the nearest first: ['דוד', 'סבא', 'אח'] is a brother of the
+ * grandfather of the uncle. Of two that are as short, the one with the longer first name.
+ * Empty when a machzor is missing on the way.
+ */
+export function kinNames(path: string[], graph: Graph, nameOf: (kin: Kin | undefined) => string): string[] {
+  const best: (string[] | null)[] = path.map(() => null) // from each place in the chain to its end
+  best[path.length - 1] = []
+  for (let from = path.length - 2; from >= 0; from--) {
+    for (let to = path.length - 1; to > from; to--) {
+      const rest = best[to]
+      const name = rest && nameOf(kinAlong(path.slice(from, to + 1), graph))
+      if (name && rest.length + 1 < (best[from]?.length ?? Infinity)) best[from] = [name, ...rest]
+    }
+  }
+  return best[0] ?? []
+}
