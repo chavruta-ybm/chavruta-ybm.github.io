@@ -19,7 +19,7 @@ const personRow = (n: number) => ({ id: `p${n}`, first_name: `f${n}`, last_name:
 
 test('loads past the 1000-row page limit and maps the columns', async () => {
   const all = Array.from({ length: 1500 }, (_, i) => personRow(i))
-  const pair = { id: 'c', person_a: 'p0', person_b: 'p1', from_year: 5784, to_year: 5785, seder: 'noon', same_shiur: true, topic: 'x', created_by: null, updated_at: 'v2' }
+  const pair = { id: 'c', person_a: 'p0', person_b: 'p1', from_year: 5784, to_year: 5785, seder: 'noon', same_shiur: true, topic: 'x', unverified: true, created_by: null, updated_at: 'v2' }
   const { store } = storeWith((url) => {
     const start = Number(url.searchParams.get('offset') ?? 0)
     return url.pathname.endsWith('/people') ? all.slice(start, start + 1000) : [pair]
@@ -27,14 +27,14 @@ test('loads past the 1000-row page limit and maps the columns', async () => {
   const data = await store.load()
   expect(data.people).toHaveLength(1500)
   expect(data.people[0]).toEqual({ id: 'p0', firstName: 'f0', lastName: '', isRabbi: true, machzor: 35, createdBy: 'u', version: 'v1' })
-  expect(data.chavrutot).toEqual([{ id: 'c', personA: 'p0', personB: 'p1', fromYear: 5784, toYear: 5785, seder: 'noon', sameShiur: true, topic: 'x', createdBy: null, version: 'v2' }])
+  expect(data.chavrutot).toEqual([{ id: 'c', personA: 'p0', personB: 'p1', fromYear: 5784, toYear: 5785, seder: 'noon', sameShiur: true, topic: 'x', unverified: true, createdBy: null, version: 'v2' }])
 })
 
 test('writes people before chavrutas', async () => {
   const { store, calls } = storeWith(() => [])
   await store.save({
     people: [{ id: 'p', firstName: 'f', lastName: 'l', isRabbi: false, machzor: null, createdBy: 'forged' }],
-    chavrutot: [{ id: 'c', personA: 'a', personB: 'p', fromYear: null, toYear: null, seder: null, sameShiur: false, topic: '', createdBy: null }],
+    chavrutot: [{ id: 'c', personA: 'a', personB: 'p', fromYear: null, toYear: null, seder: null, sameShiur: false, topic: '', unverified: false, createdBy: null }],
   })
   expect(calls.map((c) => [c.method, c.url.pathname])).toEqual([['POST', '/rest/v1/people'], ['POST', '/rest/v1/chavrutot']])
   expect(calls[0]!.body).not.toContain('forged')

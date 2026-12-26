@@ -40,6 +40,7 @@ export function PathView({ a, b }: { a: string | null; b: string | null }) {
                         {periods.map((c) => (
                           <span key={c.id}>
                             {[whenText(c), c.topic].filter(Boolean).join(' · ')}
+                            {c.unverified && <span className="unverified">{t.unverified}</span>}
                           </span>
                         ))}
                       </li>

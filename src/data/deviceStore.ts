@@ -21,7 +21,7 @@ export class DeviceStore implements Store {
     if (!raw) return { people: [], chavrutot: [] }
     const data = JSON.parse(raw) as Snapshot
     // Rows saved before these fields existed do not have them.
-    return { ...data, chavrutot: data.chavrutot.map((c) => ({ ...c, seder: c.seder ?? null, sameShiur: c.sameShiur ?? false })) }
+    return { ...data, chavrutot: data.chavrutot.map((c) => ({ ...c, seder: c.seder ?? null, sameShiur: c.sameShiur ?? false, unverified: c.unverified ?? false })) }
   }
 
   async save(rows: Partial<Snapshot>) {

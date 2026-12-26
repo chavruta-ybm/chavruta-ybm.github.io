@@ -173,7 +173,7 @@ function Question({ text, yes, answer, onDone }: { text: string; yes: string; an
   return (
     <Dialog title={text} onClose={reply(false)}>
       <div className="dialog-actions question">
-        <button className="danger" onClick={reply(true)}>{yes}</button>
+        <button className={yes === t.verifyYes ? 'primary' : 'danger'} onClick={reply(true)}>{yes}</button>
         <button onClick={reply(false)}>{t.cancel}</button>
       </div>
     </Dialog>

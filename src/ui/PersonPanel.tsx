@@ -1,8 +1,9 @@
 import { canDelete } from '../data/store'
 import { neighborsOf } from '../domain/graph'
 import { fullName } from '../domain/search'
-import type { Person } from '../domain/types'
+import type { Chavruta, Person } from '../domain/types'
 import { useApp } from './context'
+import { save } from './forms'
 import { ageText, whenText } from './period'
 import { go, to } from './router'
 import { t } from './text'
@@ -12,6 +13,16 @@ export function PersonPanel({ person }: { person: Person }) {
   const { graph, me } = app
   const neighbors = neighborsOf(graph, person.id)
   const isMe = me === person.id
+
+  /** Only one of the two can say that it happened, from either one's page. */
+  const mine = (c: Chavruta) => me !== null && (c.personA === me || c.personB === me)
+
+  async function verify(c: Chavruta) {
+    const partner = graph.people.get(c.personA === me ? c.personB : c.personA)!
+    if (!(await app.confirm(t.confirmVerify(fullName(partner), whenText(c)), t.verifyYes))) return
+    const failure = await save(app, { chavrutot: [{ ...c, unverified: false }] })
+    if (failure) app.notify(failure)
+  }
 
   return (
     <aside className="panel">
@@ -39,7 +50,11 @@ export function PersonPanel({ person }: { person: Person }) {
                 <span>
                   {whenText(c)}
                   {c.topic && <span className="muted"> · {c.topic}</span>}
+                  {c.unverified && <span className="unverified">{t.unverified}</span>}
                 </span>
+                {c.unverified && mine(c) && (
+                  <button className="verify" onClick={() => void verify(c)} aria-label={`${t.verify}: ${fullName(other)}, ${whenText(c)}`}>{t.verify}</button>
+                )}
                 <button className="quiet" onClick={() => app.editChavruta({ existing: c })}
                   aria-label={`${t.edit}: ${fullName(other)}, ${whenText(c)}`}>
                   {t.edit}

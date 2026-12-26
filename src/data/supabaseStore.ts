@@ -20,6 +20,7 @@ interface ChavrutaRow {
   seder: Seder | null
   same_shiur: boolean
   topic: string
+  unverified: boolean
   created_by: string | null
   updated_at: string
 }
@@ -51,6 +52,7 @@ const toChavruta = (r: ChavrutaRow): Chavruta => ({
   seder: r.seder,
   sameShiur: r.same_shiur,
   topic: r.topic,
+  unverified: r.unverified ?? false, // rows in the history from before the column
   createdBy: r.created_by,
   version: r.updated_at,
 })
@@ -70,6 +72,7 @@ const fromChavruta = (c: Chavruta) => ({
   seder: c.seder,
   same_shiur: c.sameShiur,
   topic: c.topic,
+  unverified: c.unverified,
 })
 const ACTIONS = { INSERT: 'added', UPDATE: 'changed', DELETE: 'deleted' } as const
 

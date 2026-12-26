@@ -36,7 +36,7 @@ export function readFile(text: string): { kind: 'backup' | 'list'; data: Snapsho
     const topic = typeof c.topic === 'string' ? c.topic : ''
     const seder = SEDARIM.find((s) => s === c.seder) ?? null
     const [fromYear, toYear] = [yearOrNull(c.fromYear), yearOrNull(c.toYear)]
-    return { id: c.id, personA, personB, fromYear, toYear, seder, sameShiur: c.sameShiur === true, topic, createdBy: null }
+    return { id: c.id, personA, personB, fromYear, toYear, seder, sameShiur: c.sameShiur === true, topic, unverified: c.unverified === true, createdBy: null }
   })
   return { kind: raw.format === 'chavruta-list' ? 'list' : 'backup', data: { people, chavrutot } }
 }

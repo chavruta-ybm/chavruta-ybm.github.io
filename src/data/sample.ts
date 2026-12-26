@@ -11,10 +11,10 @@ const PEOPLE: [string, string, number | null, boolean?][] = [
   ['נתנאל', 'ירדני', 33], ['רועי', 'מגן', 34], ['שלמה', 'זית', 30], ['הלל', 'גורן', 35],
 ]
 
-// [person, person, first year, last year, topic, seder]
-const PAIRS: [number, number, number | null, number | null, string?, Seder?][] = [
-  [2, 0, 5783, 5784, 'בבא קמא', 'morning'], [2, 1, 5785, 5785, 'כתובות', 'morning'], [2, 3, 5786, 5787, 'חולין', 'noon'], [2, 13, 5784, 5784, 'מוסר', 'emuna'],
-  [0, 4, 5781, 5782, 'סנהדרין', 'morning'], [0, 17, 5785, 5786, '', 'evening'], [0, 6, 5787, 5787, 'ברכות', 'evening'], [1, 5, 5781, 5783, 'גיטין', 'morning'],
+// [person, person, first year, last year, topic, seder, unverified]
+const PAIRS: [number, number, number | null, number | null, string?, Seder?, boolean?][] = [
+  [2, 0, 5783, 5784, 'בבא קמא', 'morning'], [2, 1, 5785, 5785, 'כתובות', 'morning'], [2, 3, 5786, 5787, 'חולין', 'noon'], [2, 13, 5784, 5784, 'מוסר', 'emuna', true],
+  [0, 4, 5781, 5782, 'סנהדרין', 'morning', true], [0, 17, 5785, 5786, '', 'evening'], [0, 6, 5787, 5787, 'ברכות', 'evening'], [1, 5, 5781, 5783, 'גיטין', 'morning'],
   [1, 12, 5786, 5787], [1, 17, 5784, 5784, 'קידושין'], [3, 7, 5785, 5785, 'שבת'], [3, 12, 5784, 5784], [3, 20, 5783, 5783],
   [4, 5, 5780, 5780], [4, 8, 5779, 5780, 'פסחים'], [5, 22, 5782, 5783], [6, 10, 5785, 5787, 'בבא מציעא'],
   [6, 7, 5784, 5784], [7, 11, 5786, 5787], [8, 9, 5778, 5779, 'יבמות'], [8, 18, 5777, 5777], [9, 14, 5779, 5780],
@@ -26,9 +26,9 @@ export function sampleData(): Snapshot {
   const people = PEOPLE.map(([firstName, lastName, machzor, isRabbi = false]) => ({
     id: crypto.randomUUID() as string, firstName, lastName, machzor, isRabbi, createdBy: null,
   }))
-  const chavrutot = PAIRS.map(([a, b, fromYear, toYear, topic = '', seder = null]) => {
+  const chavrutot = PAIRS.map(([a, b, fromYear, toYear, topic = '', seder = null, unverified = false]) => {
     const [personA, personB] = orderedPair(people[a]!.id, people[b]!.id)
-    return { id: crypto.randomUUID() as string, personA, personB, fromYear, toYear, seder, sameShiur: false, topic, createdBy: null }
+    return { id: crypto.randomUUID() as string, personA, personB, fromYear, toYear, seder, sameShiur: false, topic, unverified, createdBy: null }
   })
   return { people, chavrutot }
 }

@@ -97,3 +97,31 @@ test('two people who learned together are not one person', async () => {
   await expect(db.as(ADMIN, `select merge_people('${P1}', '${P2}')`)).rejects.toThrow(/learned together/)
   await expect(db.as(ADMIN, `select merge_people('${P1}', '${P1}')`)).rejects.toThrow(/needs two/)
 })
+
+test('confirming a planned pair can be undone, also when the history is from before the mark', async () => {
+  const marks = async () => (await db.as(ADMIN, 'select unverified from chavrutot')).rows.map((r) => r.unverified)
+  await pair(21, P1, P2, 5784)
+  expect(await marks()).toEqual([false])
+  await db.exec(`update history set new_row = new_row - 'unverified' where table_name = 'chavrutot'`)
+  const added = await lastChange()
+  await db.as(MEMBER, `delete from chavrutot where id = '${uuid(21)}'`)
+  await db.exec(`update history set old_row = old_row - 'unverified' where table_name = 'chavrutot' and action = 'DELETE'`)
+  await db.as(ADMIN, `select undo_change(${await lastChange()})`)
+  expect(await marks()).toEqual([false])
+  await db.as(ADMIN, `select undo_change(${added})`)
+  expect(await marks()).toEqual([])
+
+  await pair(22, P1, P2, 5784)
+  await db.as(MEMBER, `update chavrutot set unverified = true where id = '${uuid(22)}'`)
+  await db.as(OTHER, `update chavrutot set unverified = false where id = '${uuid(22)}'`) // any member may confirm
+  expect(await marks()).toEqual([false])
+  await db.as(ADMIN, `select undo_change(${await lastChange()})`)
+  expect(await marks()).toEqual([true])
+})
+
+test('a merged row is unverified only if both were', async () => {
+  for (const [id, a, b, year] of [[21, P2, P3, 5783], [22, P1, P2, 5783], [23, P2, P3, 5785], [24, P1, P2, 5785]] as const) await pair(id, a, b, year)
+  await db.as(MEMBER, `update chavrutot set unverified = true where id <> '${uuid(21)}'`)
+  await db.as(ADMIN, `select merge_people('${P3}', '${P1}')`)
+  expect((await db.as(ADMIN, 'select from_year, unverified from chavrutot order by from_year')).rows).toEqual([{ from_year: 5783, unverified: false }, { from_year: 5785, unverified: true }])
+})

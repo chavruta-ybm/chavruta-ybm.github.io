@@ -71,6 +71,8 @@ export function TreeView({ rootId }: { rootId: string }) {
 
   const at = (id: string): Point => positions.get(id) ?? { x: 0, y: 0 }
   const line = (a: string, b: string) => `M${at(a).x},${at(a).y}L${at(b).x},${at(b).y}`
+  /** Nobody has confirmed any of the periods of these two. */
+  const doubtful = (a: string, b: string) => graph.adjacency.get(a)!.get(b)!.every((c) => c.unverified)
   const rootName = fullName(graph.people.get(rootId)!)
 
   return (
@@ -100,7 +102,8 @@ export function TreeView({ rootId }: { rootId: string }) {
             {layout.rings.map((r, i) => <circle key={i} r={r} className="ring" />)}
             {tree.crossLinks.map(([a, b]) => <path key={a + b} d={line(a, b)} className="cross" />)}
             {[...tree.nodes.values()].map((n) => n.parent && (
-              <path key={n.id} d={line(n.parent, n.id)} className={n.depth === 1 ? 'branch near' : 'branch'} />
+              <path key={n.id} d={line(n.parent, n.id)}
+                className={['branch', n.depth === 1 && 'near', doubtful(n.parent, n.id) && 'doubtful'].filter(Boolean).join(' ')} />
             ))}
           </svg>
           {[...tree.nodes.values()].map((n) => {
@@ -108,18 +111,19 @@ export function TreeView({ rootId }: { rootId: string }) {
             const periods = n.parent ? graph.adjacency.get(n.parent)!.get(n.id)! : []
             const years = new Set(periods.map((c) => formatYears(c.fromYear, c.toYear)).filter(Boolean))
             const when = [...years].join(', ')
+            const note = n.parent && doubtful(n.parent, n.id) ? t.unverified : ''
             const { x, y } = at(n.id)
             return (
               <button
                 key={n.id}
                 className={`node depth-${Math.min(n.depth, 3)}`}
                 aria-current={n.depth === 0 || undefined}
-                title={when ? `${fullName(person)}, ${when}` : fullName(person)}
+                title={[fullName(person), when, note].filter(Boolean).join(', ')}
                 style={{ width: NODE_W, height: NODE_H, transform: `translate(${x - NODE_W / 2}px, ${y - NODE_H / 2}px)` }}
                 onClick={() => go(to.tree(n.id))}
               >
                 <span className="node-name">{fullName(person)}</span>
-                {when && <span className="node-years">{when}</span>}
+                {(when || note) && <span className="node-years">{[note, when].filter(Boolean).join(' · ')}</span>}
               </button>
             )
           })}

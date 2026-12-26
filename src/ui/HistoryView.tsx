@@ -51,7 +51,7 @@ export function HistoryView({ admin }: { admin: AdminTools }) {
   const describe = (row: Person | Chavruta) =>
     'firstName' in row
       ? [fullName(row), row.machzor && t.machzorN(row.machzor)].filter(Boolean).join(' · ')
-      : [t.pairOf(nameOf(row.personA), nameOf(row.personB)), whenText(row), row.topic, row.sameShiur && t.asEquals].filter(Boolean).join(' · ')
+      : [t.pairOf(nameOf(row.personA), nameOf(row.personB)), whenText(row), row.topic, row.sameShiur && t.asEquals, row.unverified && t.unverified].filter(Boolean).join(' · ')
 
   async function undo(c: Change) {
     await app.change(() => admin.undo(c.id), t.undoFailed)

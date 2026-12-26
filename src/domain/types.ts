@@ -35,6 +35,8 @@ export interface Chavruta {
   sameShiur: boolean
   /** What they learned. Optional free text, '' when not given. */
   topic: string
+  /** From a list of planned pairs, and nobody has confirmed yet that it happened. */
+  unverified: boolean
   createdBy: string | null
   version?: string
 }

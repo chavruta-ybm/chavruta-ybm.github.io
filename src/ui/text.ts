@@ -58,6 +58,10 @@ export const t = {
     overlap: 'החברותא הזאת כבר רשומה לשנים ולסדר האלה.',
   } as Record<ChavrutaProblem, string>,
 
+  unverified: 'לא מאומת', verify: 'לאמת', verifyYes: 'כן, למדנו יחד',
+  confirmVerify: (partner: string, when: string) => `למדת עם ${partner}? ${when}`,
+  overlapUnverified: 'החברותא הזאת כבר רשומה, אבל עוד לא מאומתת. כל אחד מהשניים יכול לאמת אותה: לוחצים "לאמת" לידה ברשימת החברותות שלו.',
+
   pathTitle: 'מה הקשר ביניהם?', pathIntro: 'בוחרים שני אנשים ורואים את שרשרת החברותות הקצרה ביניהם.',
   first: 'אדם ראשון', second: 'אדם שני',
   direct: 'למדו יחד כחברותא.', steps: (n: number) => `שרשרת של ${n} חברותות מחברת ביניהם.`,

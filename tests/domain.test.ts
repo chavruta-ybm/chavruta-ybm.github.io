@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { fromBackup, toBackup } from '../src/data/backup'
+import { fromBackup, readFile, toBackup } from '../src/data/backup'
 import { onlyNew } from '../src/domain/additions'
 import { sampleData } from '../src/data/sample'
 import { buildGraph, chavrutaProblem, neighborsOf, shortestPath, treeFrom } from '../src/domain/graph'
@@ -15,7 +15,7 @@ const person = (id: string, extra: Partial<Person> = {}): Person => ({
   id, firstName: id, lastName: '', isRabbi: false, machzor: null, createdBy: null, ...extra,
 })
 const pair = (a: string, b: string, from: number | null = 5784, to = from): Chavruta => ({
-  id: `${a}${b}${from}`, personA: a < b ? a : b, personB: a < b ? b : a, fromYear: from, toYear: to, seder: null, sameShiur: false, topic: '', createdBy: null,
+  id: `${a}${b}${from}`, personA: a < b ? a : b, personB: a < b ? b : a, fromYear: from, toYear: to, seder: null, sameShiur: false, topic: '', unverified: false, createdBy: null,
 })
 const web = (ids: string, ...chavrutot: Chavruta[]): Snapshot => ({ people: [...ids].map((i) => person(i)), chavrutot })
 
@@ -161,9 +161,9 @@ describe('backup', () => {
   })
   test('a backup from before seder existed still loads', () => {
     const data = sampleData()
-    const old = { ...data, chavrutot: data.chavrutot.map(({ seder: _s, sameShiur: _e, ...c }) => c) }
+    const old = { ...data, chavrutot: data.chavrutot.map(({ seder: _s, sameShiur: _e, unverified: _u, ...c }) => c) }
     const loaded = fromBackup(toBackup(old as unknown as Snapshot))
-    expect(loaded.chavrutot).toEqual(data.chavrutot.map((c) => ({ ...c, seder: null })))
+    expect(loaded.chavrutot).toEqual(data.chavrutot.map((c) => ({ ...c, seder: null, unverified: false })))
   })
   test('sample data follows the app’s own rules', () => {
     const { chavrutot } = sampleData()
@@ -200,6 +200,13 @@ describe('adding a list', () => {
     expect(kept(pair('x', 'y', 5787))).toBe(1)
     expect(kept({ ...pair('x', 'y', 5787), seder: 'evening' })).toBe(2)
     expect(kept({ ...pair('x', 'y', 5785), seder: 'morning' })).toBe(2)
+  })
+  test('a planned pair comes in unverified, and never touches one already recorded or confirmed', () => {
+    const planned = { people: list.people, chavrutot: [{ ...pair('x', 'y', 5784), seder: 'evening' as const, unverified: true }] }
+    expect(readFile(JSON.stringify({ format: 'chavruta-list', ...planned })).data.chavrutot[0]!.unverified).toBe(true)
+    expect(onlyNew({ people: list.people, chavrutot: [] }, planned).chavrutot[0]!.unverified).toBe(true)
+    for (const old of [{ ...planned.chavrutot[0]!, unverified: false }, { ...pair('x', 'y', 5783, 5785), id: 'own' }])
+      expect(onlyNew({ people: list.people, chavrutot: [old] }, planned).chavrutot).toEqual([])
   })
   test('a new row follows the pair in being of the same shiur', () => {
     const tree = { people: list.people, chavrutot: [{ ...pair('x', 'y', 5780), sameShiur: true }] }

@@ -148,10 +148,12 @@ export function ChavrutaForm({ draft, onClose }: { draft: ChavrutaDraft; onClose
       seder,
       sameShiur: equals,
       topic: topic.trim(),
+      unverified: existing?.unverified ?? false,
       createdBy: existing?.createdBy ?? null,
       version: existing?.version,
     }
     const wrong = chavrutaProblem(row, data.chavrutot, thisYear)
+    if (wrong === 'overlap' && pairRows.some((c) => c.unverified && c.seder === seder)) return setProblem(t.overlapUnverified)
     if (wrong) return setProblem(t.problems[wrong])
     setBusy(true)
     // The mark is about the two people, so their other periods follow it.

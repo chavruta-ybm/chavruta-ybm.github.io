@@ -59,7 +59,10 @@ in `.env.example` set, it runs in **shared mode** on Supabase: [docs/SETUP-SHARE
 10. **Saving an existing row carries its `version`** (`updated_at` as loaded). The update only lands if
     nobody changed the row since; otherwise `ConflictError`. Rows without one, new or from a backup,
     replace whatever is there.
-11. **Migrations are never edited once run.** Add a new numbered file. Tests run all of them in order.
+11. **`unverified` marks a chavruta copied from an old list of planned pairs**, which may never have happened. It is
+    shown wherever the chavruta is. Either one of the two can confirm it, and one is enough (owner's decision): only they get the button.
+    The database cannot check that, because who you are is kept in the browser. It is an ordinary edit, kept in the history.
+12. **Migrations are never edited once run.** Add a new numbered file. Tests run all of them in order.
 
 ## Admin tools
 
@@ -87,7 +90,9 @@ The menu's file loading takes two formats with the same rows. `chavruta-tree` is
 `chavruta-list` only adds what is missing (`src/domain/additions.ts`), and is how chavrutas from the
 yeshiva's student portal come in, with its developer's permission. So did the names and machzorim of its
 students and alumni, and its rabbis' names, so that they can be picked. Someone without a chavruta is an ordinary row in
-`people`: not in the tree, and in the people page only when searched for. Such files hold real names: keep
+`people`: not in the tree, and in the people page only when searched for. `private/planned-pairs.txt` is a copy of the yeshiva's planned pairs for 5781 to 5785, and `planned-pairs.json` is the
+same as a `chavruta-list`, all `unverified`. For 5782 there were two versions, and the photographed one won.
+Such files hold real names: keep
 them in `private/`, which git ignores.
 
 ## Joining
@@ -130,7 +135,7 @@ against a stand-in API.
 
 **Live site:** https://chavruta-ybm.github.io/, published by GitHub Actions. The first
 address was https://chavruta-ybm.netlify.app. The Supabase project was created in December 2026.
-Migrations `0001` to `0003` have been run on it; `0004` (lunch break) was handed to the owner; not confirmed as run (running it again is safe). Checked on the live project: without signing in, every
+Migrations `0001` to `0004` have been run on it. `0005` (unverified) has to be run before the version that uses it is pushed. Checked on the live project: without signing in, every
 table and the admin functions refuse access.
 
 **In use** since 25 December 2026: members add chavrutas themselves, and the portal's list of names has been loaded.

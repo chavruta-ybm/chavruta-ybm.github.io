@@ -114,6 +114,7 @@ main { flex: 1; min-height: 0; overflow: auto; }
 .ring { stroke: var(--line); }
 .branch { stroke: var(--branch); stroke-width: 1.5; }
 .branch.near { stroke: var(--teal); stroke-width: 3; }
+.branch.doubtful { stroke-width: 1.5; stroke-dasharray: 9 6; }
 .cross { stroke: var(--branch); stroke-dasharray: 3 5; }
 .node {
   position: absolute; left: 0; top: 0; min-height: 0; padding: 2px 8px; display: flex; flex-direction: column;
@@ -144,6 +145,8 @@ main { flex: 1; min-height: 0; overflow: auto; }
 .chavrutot a:hover { text-decoration: underline; }
 .period { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .age { margin-inline-start: 8px; font-size: 0.92rem; color: var(--muted); }
+.unverified { margin-inline-start: 8px; padding: 1px 8px; border-radius: 99px; background: var(--hint); font-size: 0.85rem; white-space: nowrap; }
+.period > span { flex: 1; }
 .period button { min-height: 32px; padding-block: 2px; font-size: 0.9rem; }
 .panel footer { margin-top: auto; display: flex; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 8px; }
 
