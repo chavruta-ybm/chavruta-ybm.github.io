@@ -262,6 +262,8 @@ test('the Google name picks out one person, never one of two namesakes', () => {
 })
 
 describe('kinship', () => {
+  const opposite: Record<string, string> = { אבא: 'בן', סבא: 'נכד', 'סבא רבה': 'נין', 'סבא רבה־רבה': 'חימש', דוד: 'אחיין', אח: 'אח', 'בן דוד': 'בן דוד' }
+  for (const [k, v] of Object.entries(opposite)) opposite[v] = k
   // Each letter's machzor. The links are along one line, from the person in the middle.
   const line = (machzorim: (number | null)[], equals: number[] = []) => {
     const ids = machzorim.map((_, i) => `p${i}`)
@@ -276,8 +278,6 @@ describe('kinship', () => {
     return ids.slice(1).map((id) => kinText(kin.get(id)))
   }
   test('in webs of every kind, the badges of two people agree', () => {
-    const opposite: Record<string, string> = { אבא: 'בן', סבא: 'נכד', 'סבא רבה': 'נין', 'סבא רבה־רבה': 'חימש', דוד: 'אחיין', אח: 'אח', 'בן דוד': 'בן דוד' }
-    for (const [k, v] of Object.entries(opposite)) opposite[v] = k
     let r = 7
     const rnd = (n: number) => (r = (r * 1103515245 + 12345) % 2147483648) % 65536 % n
     let compared = 0
@@ -296,6 +296,27 @@ describe('kinship', () => {
       }
     }
     expect(compared).toBeGreaterThan(2000)
+  })
+  test('with marked equals too, never is each of two the father of the other', () => {
+    const ring = (ids: string[], machzorim: (number | null)[], equals: number[]) => buildGraph({
+      people: ids.map((id, i) => ({ ...person(id), machzor: machzorim[i]! })),
+      chavrutot: ids.map((id, i) => ({ ...pair(id, ids[(i + 1) % 6]!, 5780), sameShiur: equals.includes(i) })),
+    })
+    // By one way he is a father and by the other a son: the older is the father.
+    const g = ring(['a', 'c', 'f', 'b', 'd', 'e'], [45, 45, 45, 40, 40, 50], [4])
+    expect([kinText(kinOf(g, 'a', isNamed).get('b')), kinText(kinOf(g, 'b', isNamed).get('a'))]).toEqual(['אבא', 'בן'])
+    let seed = 7
+    const rnd = (n: number) => Math.floor((seed = (seed * 48271) % 2147483647) / 65536) % n
+    let compared = 0
+    for (let i = 0; i < 3000; i++) {
+      const ids = [...'abcdef'].map((id) => [rnd(9999), id] as const).sort((x, y) => x[0] - y[0]).map((x) => x[1])
+      const r = ring(ids, ids.map(() => (rnd(9) ? 45 + rnd(3) : null)), ids.map((_, k) => k).filter(() => !rnd(2)))
+      const [there, back] = [kinText(kinOf(r, ids[0]!, isNamed).get(ids[3]!)), kinText(kinOf(r, ids[3]!, isNamed).get(ids[0]!))]
+      if (!there || there === 'נכדוד' || back === 'נכדוד') continue
+      compared++
+      expect(back).toBe(opposite[there])
+    }
+    expect(compared).toBeGreaterThan(1000)
   })
   test('of two chains as short, the badge is by the one that gives a name', () => {
     const machzorim = { a: 50, b: 45, c: 50, d: 47 }

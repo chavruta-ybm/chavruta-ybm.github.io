@@ -69,7 +69,7 @@ in `.env.example` set, it runs in **shared mode** on Supabase: [docs/SETUP-SHARE
     cleared only by an admin, under חברים והרשאות. "זה אני" by itself is still only in the browser.
 13. **Family names** (`kinship.ts`, owner's decisions): a brother is an equal, so two sons of one father are brothers only in the same machzor;
     otherwise "בן אחר של אבא". A brother's father, brother and son are father, brother and nephew. A rabbi is a father to a student unless the machzorim
-    or the mark on the pair say otherwise. A badge is by all the years, also when one year is chosen, and by every chain that is as short; of several names, `kinRank` picks one, the same from both sides. A link with a missing machzor is "חברותא". A test runs every chain of up to five and checks that both directions agree.
+    or the mark on the pair say otherwise. A badge is by all the years, also when one year is chosen, and by every chain that is as short; of several names, `kinRank` picks one, the same from both sides (when one chain says father and another son, the older is the father). A link with a missing machzor is "חברותא". A test runs every chain of up to five and checks that both directions agree.
 14. **Every member sees who added a row** (owner's decision), from `created_by`, by the button of `AddedBy.tsx`. `contributors()` in
     `0008_who_added.sql` gives names only, never emails. A list that was loaded is by whoever loaded it.
 15. **A new person whose name is like one that is here** is warned about (`similarName` in `search.ts`): in the list, in the form, and by a question before saving.

@@ -1,6 +1,6 @@
 import { Fragment } from 'react'
 import { shortestPaths, type Graph } from '../domain/graph'
-import { kinRank, kinSteps } from '../domain/kinship'
+import { kinRank, kinSteps, type Kin } from '../domain/kinship'
 import { fullName } from '../domain/search'
 import { useApp } from './context'
 import { PersonPicker } from './PersonPicker'
@@ -71,8 +71,9 @@ function connection(graph: Graph, first: string, second: string, me: string | nu
   const name = (id: string) => fullName(graph.people.get(id)!)
   const options = shortestPaths(graph, from, to, MOST_PATHS).flatMap((chain) =>
     [chain, [...chain].reverse()].map((way) => ({ chain, way, kin: kinSteps(way, graph, isNamed) })))
+  const rank = (kin: Kin) => kinRank(kin, graph.people.get(from)!, graph.people.get(to)!)
   const oneName = [true, false].map((ahead) => options.filter((o) => o.kin.length === 1 && (o.way === o.chain) === ahead)
-    .sort((x, y) => (ahead && x.kin[0] && y.kin[0] ? kinRank(x.kin[0]) - kinRank(y.kin[0]) : 0))[0]).find(Boolean)
+    .sort((x, y) => (ahead && x.kin[0] && y.kin[0] ? rank(x.kin[0]) - rank(y.kin[0]) : 0))[0]).find(Boolean)
   // In several names, only the first way: from you, or from the first of the two.
   const best = oneName ?? options.filter((o) => o.way === o.chain).sort((x, y) => x.kin.length - y.kin.length)[0]
   if (!best) return { path: [], kinship: '' }
