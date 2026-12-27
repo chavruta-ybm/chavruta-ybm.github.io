@@ -26,7 +26,7 @@ export const t = {
   hidden: (n: number) => (n === 1 ? 'עוד אדם אחד רחוק יותר' : `עוד ${n} אנשים רחוקים יותר`),
   treeOf: (name: string) => `עץ החברותות של ${name}`,
 
-  machzor: 'מחזור', machzorN: (n: number) => `מחזור ${gematria(n)}`, noMachzor: 'רבנים וללא מחזור',
+  machzor: 'מחזור', machzorN: (n: number) => `מחזור ${gematria(n)}`, noMachzor: 'רבנים וללא מחזור', toMachzor: 'מעבר למחזור', oldestFirst: 'מהנמוך לגבוה', newestFirst: 'מהגבוה לנמוך',
   chavrutot: 'חברותות',
   count: (n: number) => (n === 0 ? 'עדיין אין חברותות' : n === 1 ? 'חברותא אחת' : `${n} חברותות`),
   unknownYears: 'שנים לא ידועות',

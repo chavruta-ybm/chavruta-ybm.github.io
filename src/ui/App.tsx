@@ -24,28 +24,13 @@ import { StatsView } from './StatsView'
 import { SuggestionsView } from './SuggestionsView'
 import { go, to, useRoute } from './router'
 import { TreeView } from './TreeView'
+import { usePreference } from './preference'
 import { WhoAmI } from './WhoAmI'
 import { Icon } from './Icon'
 import { t } from './text'
 
 /** Kept instead of a person's id by whoever would rather not say who they are. */
 const SKIPPED = '-'
-
-/** A small per-device preference. */
-function usePreference(key: string) {
-  const name = `chavruta-tree/${key}`
-  const [value, setValue] = useState(() => {
-    try { return localStorage.getItem(name) } catch { return null }
-  })
-  const set = useCallback((v: string | null) => {
-    setValue(v)
-    try {
-      if (v === null) localStorage.removeItem(name)
-      else localStorage.setItem(name, v)
-    } catch { /* storage may be blocked when embedded; the choice then lasts until reload */ }
-  }, [name])
-  return [value, set] as const
-}
 
 export function App({ store }: { store: Store }) {
   const [me, setMe] = usePreference('me')
