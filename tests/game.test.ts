@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { askQuestion } from '../src/domain/game'
+import { askQuestion, levelAfter, machzorimBetween, TOP_LEVEL } from '../src/domain/game'
 import { buildGraph } from '../src/domain/graph'
 import type { Chavruta, Person } from '../src/domain/types'
 
@@ -21,7 +21,7 @@ describe('guess the chavruta', () => {
     const graph = buildGraph({ people, chavrutot })
     const places = [0, 0, 0]
     for (let seed = 1; seed <= 600; seed++) {
-      const q = askQuestion(graph, 'me', none, dice(seed))!
+      const q = askQuestion(graph, 'me', none, 1 + (seed % TOP_LEVEL), dice(seed))!
       const with_ = (p: Person) => graph.adjacency.get(q.of.id)!.get(p.id)
       expect(new Set([q.of, ...q.options]).size).toBe(4)
       expect(q.options.filter(with_)).toEqual([q.answer])
@@ -32,24 +32,46 @@ describe('guess the chavruta', () => {
     }
     expect(Math.min(...places)).toBeGreaterThan(150)
   })
-  test('the wrong ones are of about the machzor of the right one, and none has a name that is there already', () => {
-    const people = [person('a', 40), person('b', 60), ...[...Array(30)].map((_, i) => person(`near${i}`, 59 + (i % 3))), ...[...Array(30)].map((_, i) => person(`far${i}`, 20)), person('b2', 60, { firstName: 'b' })]
-    const chavrutot = [row('a', 'b'), ...['near', 'far'].flatMap((k) => [...Array(15)].map((_, i) => row(`${k}${2 * i}`, `${k}${2 * i + 1}`))), row('b2', 'far0')]
-    const asked = new Set(people.map((p) => p.id).filter((id) => id !== 'a'))
-    for (let seed = 1; seed <= 100; seed++) {
-      const q = askQuestion(buildGraph({ people, chavrutot }), null, asked, dice(seed))!
-      expect([q.of.id, q.answer.id]).toEqual(['a', 'b'])
-      expect(q.options.every((p) => p.machzor! >= 59 && p.id !== 'b2')).toBe(true)
-    }
+  // Eight in each machzor, and pairs of every distance from 0 to 9.
+  const many = [...Array(20)].flatMap((_, m) => [...Array(8)].map((_, i) => person(`m${30 + m}-${i}`, 30 + m)))
+  const wide = [...Array(10)].flatMap((_, gap) => [...Array(10)].map((_, i) => row(`m${30 + i}-${gap % 8}`, `m${30 + i + gap}-${(gap % 8 + 1) % 8}`, { id: `${gap}-${i}` })))
+  const graph = buildGraph({ people: many, chavrutot: wide })
+  const between = (level: number, seeds = 200) => [...Array(seeds)].map((_, i) => askQuestion(graph, null, none, level, dice(i + 1))!)
+
+  test('the higher the level, the more machzorim between the two', () => {
+    const range = [1, 2, 3, 4, 5].map((level) => { const n = between(level).map((q) => machzorimBetween(q.of, q.answer)!); return [Math.min(...n), Math.max(...n)] })
+    expect(range).toEqual([[0, 0], [1, 1], [2, 3], [4, 4], [5, 9]])
+    expect([0, 2, 3, 5, 6, 12, 50].map(levelAfter)).toEqual([1, 1, 2, 2, 3, 5, 5])
   })
-  test('nobody twice, and nothing when the tree is too small', () => {
+  test('the wrong ones hint by their machzor at first, and later do not', () => {
+    const wrong = (level: number) => between(level).map((q) => q.options.filter((p) => p !== q.answer).map((p) => ({ him: machzorimBetween(p, q.of)!, answer: machzorimBetween(p, q.answer)! })))
+    expect(wrong(1).flat().every((p) => p.him >= 4)).toBe(true)
+    expect(wrong(2).every((two) => two.some((p) => p.him >= 4) && two.some((p) => p.answer <= 2))).toBe(true)
+    expect(wrong(3).flat().every((p) => p.answer <= 2)).toBe(true)
+    // Neither "the farthest" nor "the nearest" is a way to win at the top. Those who are level share the chance.
+    const wins = (of: (...n: number[]) => number) => between(5).reduce((sum, q) => {
+      const best = q.options.filter((p, _, all) => machzorimBetween(p, q.of) === of(...all.map((x) => machzorimBetween(x, q.of)!)))
+      return sum + (best.includes(q.answer) ? 1 / best.length : 0)
+    }, 0) / 200
+    expect(wins(Math.min)).toBeLessThan(0.4)
+    expect(wins(Math.max)).toBeLessThan(0.55)
+  })
+  test('no pair twice, also when its level has no more, and a pair with a missing machzor is the last', () => {
+    const people = [...many, person('x', null)]
+    const g = buildGraph({ people, chavrutot: [...wide, row('x', 'm30-0')] })
+    const asked: string[] = []
+    for (let q; (q = askQuestion(g, null, new Set(asked), 5)); ) asked.push(q.pair)
+    expect(new Set(asked).size).toBe(asked.length)
+    expect(asked.length).toBe([...g.adjacency.values()].reduce((n, of) => n + of.size, 0) / 2)
+    expect(asked.at(-1)).toBe('m30-0/x')
+  })
+  test('no name twice, and nothing when the tree is too small', () => {
     const people = ['a', 'b', 'c', 'd'].map((id) => person(id))
-    const graph = buildGraph({ people, chavrutot: [row('a', 'b'), row('c', 'd')] })
-    const asked = new Set<string>()
-    for (let q; (q = askQuestion(graph, null, asked)); ) asked.add(q.of.id)
-    expect([...asked].sort()).toEqual(['a', 'b', 'c', 'd'])
-    expect(askQuestion(graph, 'd', none)).toBeNull() // only two are left to choose from
-    expect(askQuestion(buildGraph({ people, chavrutot: [row('a', 'b'), row('b', 'c'), row('a', 'c')] }), null, none)).toBeNull()
-    expect(askQuestion(buildGraph({ people: [], chavrutot: [] }), null, none)).toBeNull()
+    const small = buildGraph({ people, chavrutot: [row('a', 'b'), row('c', 'd')] })
+    expect(askQuestion(small, null, none, 1)).not.toBeNull()
+    expect(askQuestion(small, 'd', none, 1)).toBeNull() // only two are left to choose from
+    expect(askQuestion(buildGraph({ people: [...people.slice(0, 3), person('d', 40, { firstName: 'b' })], chavrutot: [row('a', 'b'), row('c', 'd')] }), null, new Set(['c/d']), 1)).toBeNull()
+    expect(askQuestion(buildGraph({ people, chavrutot: [row('a', 'b'), row('b', 'c'), row('a', 'c')] }), null, none, 1)).toBeNull()
+    expect(askQuestion(buildGraph({ people: [], chavrutot: [] }), null, none, 1)).toBeNull()
   })
 })

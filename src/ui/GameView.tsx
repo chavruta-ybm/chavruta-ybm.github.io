@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { askQuestion, type Question } from '../domain/game'
+import { askQuestion, levelAfter, machzorimBetween, TOP_LEVEL, type Question } from '../domain/game'
 import type { Graph } from '../domain/graph'
 import { fullName } from '../domain/search'
 import { useApp } from './context'
@@ -12,7 +12,7 @@ export interface Game {
   question: Question | null
   /** Id of the option that was chosen. Null until then. */
   chosen: string | null
-  /** Whom it asked about already. */
+  /** The pairs it asked about already. */
   asked: Set<string>
   right: number
   answered: number
@@ -22,9 +22,10 @@ export interface Game {
 function next(game: Game | null, graph: Graph, me: string | null): Game {
   const before = game ?? { asked: new Set<string>(), right: 0, answered: 0, streak: 0 }
   let asked = before.asked
-  let question = askQuestion(graph, me, asked)
-  if (!question && asked.size) question = askQuestion(graph, me, (asked = new Set())) // everyone was asked about: from the start
-  return { ...before, question, chosen: null, asked: question ? new Set(asked).add(question.of.id) : asked }
+  const level = levelAfter(before.right)
+  let question = askQuestion(graph, me, asked, level)
+  if (!question && asked.size) question = askQuestion(graph, me, (asked = new Set()), level) // every pair was asked about: from the start
+  return { ...before, question, chosen: null, asked: question ? new Set(asked).add(question.pair) : asked }
 }
 
 export function GameView({ game, setGame }: { game: Game | null; setGame(game: Game): void }) {
@@ -40,6 +41,10 @@ export function GameView({ game, setGame }: { game: Game | null; setGame(game: G
   if (!question) return <section className="page"><h2>{t.game}</h2><p>{t.gameNone}</p></section>
 
   const { of, options, answer, periods } = question
+  const between = machzorimBetween(of, answer)
+  const rose = chosen === answer.id && levelAfter(game.right) > levelAfter(game.right - 1)
+  // Until the next question, the level is still the one of this question.
+  const level = levelAfter(chosen === answer.id ? game.right - 1 : game.right)
   const choose = (id: string) => {
     const right = id === answer.id
     setGame({ ...game, chosen: id, right: game.right + Number(right), answered: game.answered + 1, streak: right ? game.streak + 1 : 0 })
@@ -47,7 +52,7 @@ export function GameView({ game, setGame }: { game: Game | null; setGame(game: G
   return (
     <section className="page game">
       <h2>{t.game}</h2>
-      <p className="score"><span>{t.gameScore(game.right, game.answered)}</span>{game.streak > 1 && <b>{t.gameStreak(game.streak)}</b>}</p>
+      <p className="score"><strong>{t.gameLevel(level, TOP_LEVEL)}</strong><span>{t.gameScore(game.right, game.answered)}</span>{game.streak > 1 && <b>{t.gameStreak(game.streak)}</b>}</p>
       <div className="riddle">
         <h3 ref={heading} tabIndex={-1}><span>{t.gameAsk}</span> <strong>{detailsText(of)}</strong></h3>
         <div className="choices">
@@ -61,7 +66,7 @@ export function GameView({ game, setGame }: { game: Game | null; setGame(game: G
           })}
         </div>
         <div className="reply" role="status">
-          {chosen && <><p><strong>{chosen === answer.id ? t.gameRight : t.gameWrong(fullName(answer))}</strong></p><p>{t.gameWhen(periods.map(whenText).join(', '))}</p></>}
+          {chosen && <><p><strong>{chosen === answer.id ? t.gameRight : t.gameWrong(fullName(answer))}</strong></p><p>{t.gameWhen(periods.map(whenText).join(', '))}{between !== null && between >= 4 && ` ${t.gameBetween(between)}`}</p>{rose && <p><b className="rose">{t.gameRose(levelAfter(game.right))}</b></p>}</>}
         </div>
         {chosen && (
           <div className="actions">

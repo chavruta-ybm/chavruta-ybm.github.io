@@ -58,6 +58,8 @@ export function App({ store }: { store: Store }) {
   const [readOnly, setReadOnly] = useState(false)
   const [othersChanges, setOthersChanges] = useState<number[]>([])
   const [seenChange, setSeenChange] = usePreference('seen-change')
+  /** The game's tab is marked as new until it is opened on this device. */
+  const [seenGame, setSeenGame] = usePreference('seen-game')
   const [failed, setFailed] = useState(false)
   /** On a phone: only the map, without the person's details below it. */
   const [folded, setFolded] = useState(false)
@@ -110,6 +112,8 @@ export function App({ store }: { store: Store }) {
     }
   }, [refresh])
 
+  useEffect(() => { if (route.view === 'game' && !seenGame) setSeenGame('yes') }, [route.view, seenGame, setSeenGame])
+
   const change = useCallback(async (action: () => Promise<void>, failure?: string) => {
     setNotice('') // about an earlier try
     try {
@@ -160,7 +164,7 @@ export function App({ store }: { store: Store }) {
           {tab('people', to.people(), t.people)}
           {tab('path', to.path(has(me)), t.connection)}
           {tab('stats', to.stats(), t.stats)}
-          {tab('game', to.game(), <><span className="wide">{t.game}</span><span className="short">{t.gameShort}</span></>)}
+          {tab('game', to.game(), <><span className="wide">{t.game}</span><span className="short">{t.gameShort}</span>{!seenGame && <span className="fresh">{t.gameIsNew}</span>}</>)}
         </nav>
         <SearchButton />
         {!readOnly && <button className="primary add" onClick={() => setDraft({ withPerson: has(me) })} aria-label={t.add}><Icon name="add" /><span className="wide">{t.add}</span><span className="short">{t.addShort}</span></button>}

@@ -142,7 +142,8 @@ export const t = {
   game: 'נחש את החברותא', gameShort: 'משחק', gameAsk: 'מי מהשלושה היה חברותא של', gameRight: 'נכון!', gameWrong: (name: string) => `לא הפעם. התשובה היא ${name}.`,
   gameWhen: (when: string) => `הם למדו יחד: ${when}.`, gameNext: 'לשאלה הבאה', gameSee: (name: string) => `לעץ של ${name}`,
   gameScore: (right: number, asked: number) => (asked ? `${right} נכונות מתוך ${asked}` : 'עוד לא ענית'), gameStreak: (n: number) => `${n} ברצף`,
-  gameNote: 'לפי מה שרשום בעץ. חברותות שעוד לא אומתו לא משתתפות במשחק.', gameNone: 'עדיין אין בעץ מספיק חברותות בשביל המשחק.',
+  gameLevel: (n: number, of: number) => `דרגה ${n} מתוך ${of}`, gameRose: (n: number) => `עלית לדרגה ${n}!`, gameBetween: (n: number) => `יש ביניהם ${n} מחזורים!`, gameIsNew: 'חדש!',
+  gameNote: 'כל שלוש תשובות נכונות מעלות דרגה, ובכל דרגה החברותות פחות צפויות: יש יותר מחזורים בין השניים. לפי מה שרשום בעץ. חברותות שעוד לא אומתו לא משתתפות במשחק.', gameNone: 'עדיין אין בעץ מספיק חברותות בשביל המשחק.',
 
   demo: 'גרסת הדגמה: השמות מומצאים, ושינויים נמחקים ברענון הדף.', demoMenu: 'בהדגמה אין שמירה וגיבוי.',
   onDevice: 'הנתונים שמורים רק במכשיר הזה.',
