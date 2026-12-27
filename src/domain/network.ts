@@ -76,7 +76,7 @@ export function modularity(net: number[][], whose: number[]): number {
 }
 
 /** Each one's score is the sum of the scores around him, over and over. His own is added too, or a graph of two sides would swing. */
-function influenceOf(net: number[][], group: number[]) {
+export function influenceOf(net: number[][], group: number[]) {
   let score = net.map(() => 0)
   for (const i of group) score[i] = 1
   let factor = 0

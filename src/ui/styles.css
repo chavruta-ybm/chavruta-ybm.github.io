@@ -295,7 +295,10 @@ textarea { resize: vertical; }
 .dynasty.clique li + li::before { content: none; }
 .cliques { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .stat .more { justify-self: start; }
-.cliques > li + li { padding-top: 10px; border-top: 1px solid var(--line); }
+.stat h5 { margin: 10px 0 0; font-size: 1rem; }
+.clique-ideas { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.clique-ideas p { margin: 0; }
+.cliques > li + li, .clique-ideas > li + li { padding-top: 10px; border-top: 1px solid var(--line); }
 .pick { display: flex; align-items: center; gap: 8px; }
 .pick select { width: auto; }
 .suggest { margin: 0; padding: 0; list-style: none; }

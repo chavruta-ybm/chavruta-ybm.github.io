@@ -45,9 +45,16 @@ export interface Theory {
 }
 
 /** Neighbours by place in the list, which is quicker than by id. */
-type Net = number[][]
+export type Net = number[][]
 
-function distances(net: Net, from: number): number[] {
+/** Those with a chavruta by name, and the links between them. */
+export function netOf(graph: Graph): { all: Person[]; net: Net } {
+  const all = [...graph.people.values()].filter((p) => graph.adjacency.get(p.id)!.size > 0).sort(compareNames)
+  const place = new Map(all.map((p, i) => [p.id, i]))
+  return { all, net: all.map((p) => [...graph.adjacency.get(p.id)!.keys()].map((id) => place.get(id)!)) }
+}
+
+export function distances(net: Net, from: number): number[] {
   const far = net.map(() => -1)
   far[from] = 0
   const queue = [from]
@@ -55,7 +62,7 @@ function distances(net: Net, from: number): number[] {
   return far
 }
 
-function groupsOf(net: Net): number[][] {
+export function groupsOf(net: Net): number[][] {
   const seen = new Set<number>()
   return net.flatMap((_, from) => {
     if (seen.has(from)) return []
@@ -66,7 +73,7 @@ function groupsOf(net: Net): number[][] {
 }
 
 /** Brandes: for each one, how many pairs of others have their shortest chains through him. Of several as short, his part of them. */
-function betweenness(net: Net): number[] {
+export function betweenness(net: Net): number[] {
   const total = net.map(() => 0)
   for (const from of net.keys()) {
     const far = net.map(() => -1), ways = net.map(() => 0), part = net.map(() => 0)
@@ -86,7 +93,7 @@ function betweenness(net: Net): number[] {
 }
 
 /** Tarjan: the links and the people that hold a group together. `cuts`: how many are cut off from the largest part without him. */
-function weakPoints(net: Net, groups: number[][]) {
+export function weakPoints(net: Net, groups: number[][]) {
   const order = net.map(() => -1), low = net.map(() => 0)
   const bridges: [number, number][] = []
   const joints: { at: number; cuts: number }[] = []
@@ -114,7 +121,7 @@ function weakPoints(net: Net, groups: number[][]) {
   return { bridges, joints }
 }
 
-function coreOf(net: Net): { k: number; people: number } {
+export function coreOf(net: Net): { k: number; people: number } {
   const left = new Map(net.map((his, i) => [i, his.length]))
   let best = { k: 0, people: net.length }
   for (let k = 1; left.size; k++) {
@@ -129,7 +136,7 @@ function coreOf(net: Net): { k: number; people: number } {
 }
 
 /** Always next whoever has the most colours around already (DSATUR). Not always the fewest colours, but near it. */
-function colorsOf(net: Net): number[] {
+export function colorsOf(net: Net): number[] {
   const color = net.map(() => -1)
   const around = (i: number) => new Set(net[i]!.map((to) => color[to]!).filter((c) => c >= 0))
   for (let done = 0; done < net.length; done++) {
@@ -195,10 +202,8 @@ export function largestMatching(net: Net): number[] {
 
 /** Null when there is no chavruta at all. */
 export function theoryOf(graph: Graph): Theory | null {
-  const all = [...graph.people.values()].filter((p) => graph.adjacency.get(p.id)!.size > 0).sort(compareNames)
+  const { all, net } = netOf(graph)
   if (!all.length) return null
-  const place = new Map(all.map((p, i) => [p.id, i]))
-  const net: Net = all.map((p) => [...graph.adjacency.get(p.id)!.keys()].map((id) => place.get(id)!))
   const n = net.length
   const sum = net.reduce((s, his) => s + his.length, 0)
   const pairs = sum / 2

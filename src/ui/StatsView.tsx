@@ -3,7 +3,7 @@ import type { Activity } from '../data/store'
 import { currentHebrewYear, gematria, hebrewYear } from '../domain/hebrew'
 import { fullName } from '../domain/search'
 import { buildGraph } from '../domain/graph'
-import { largestCliques } from '../domain/cliques'
+import { cliqueIdeas, largestCliques, type CliqueIdea } from '../domain/cliques'
 import { dynastyOf, generations, LAST_GAP } from '../domain/generations'
 import { suggestFor } from '../domain/suggest'
 import { statistics, timeline, type Day, type Pair, type Ranked } from '../domain/statistics'
@@ -126,7 +126,7 @@ const Dynasty = ({ people, me }: { people: Person[]; me: string | null }) => (
 const CLIQUES = 3
 
 /** The largest groups in which everyone learned with everyone. Mine come first, and the button shows all the others. */
-function Cliques({ data, me }: { data: Snapshot; me: string | null }) {
+function Cliques({ data, known, me }: { data: Snapshot; known: Snapshot; me: string | null }) {
   const all = useMemo(() => largestCliques(buildGraph(data)), [data])
   const [open, setOpen] = useState(false)
   if (!all.length) return null
@@ -143,7 +143,38 @@ function Cliques({ data, me }: { data: Snapshot; me: string | null }) {
         ))}
       </ul>
       {all.length > CLIQUES && <button type="button" className="more" aria-expanded={open} onClick={() => setOpen(!open)}><Icon name={open ? 'up' : 'down'} />{open ? t.cliquesLess : t.cliquesAll(all.length)}</button>}
+      <CliqueIdeas data={data} known={known} me={me} size={all[0]!.length} />
     </Card>
+  )
+}
+
+/** Which chavruta would make a larger clique than those of `size` that there are, and what would be the best for me. */
+function CliqueIdeas({ data, known, me, size }: { data: Snapshot; known: Snapshot; me: string | null; size: number }) {
+  const all = useMemo(() => cliqueIdeas(data, known, currentHebrewYear()), [data, known])
+  const [open, setOpen] = useState(false)
+  if (!all.length) return null
+  const isMine = (idea: CliqueIdea) => idea.pair.some((p) => p.id === me)
+  const best = all.filter((idea) => idea.size === all[0]!.size)
+  const mine = all.find(isMine)
+  const shown = [...best.filter(isMine), ...best.filter((idea) => !isMine(idea))].slice(0, open ? undefined : CLIQUES)
+  const list = (ideas: CliqueIdea[]) => (
+    <ul className="clique-ideas">
+      {ideas.map(({ pair, others, size: n }) => (
+        <li key={pair.map((p) => p.id).join()}>
+          <p><strong>{personLink(pair[0])} {t.cliqueWith} {personLink(pair[1])}</strong> <span className="amount">{t.cliqueOf(n)}</span></p>
+          <p className="muted">{t.cliqueOthers(others.map(fullName).join(', '))}</p>
+        </li>
+      ))}
+    </ul>
+  )
+  return (
+    <>
+      <h5>{t.cliqueIdeas}</h5>
+      <p>{all[0]!.size > size ? t.cliqueLarger : t.cliqueNoLarger(all[0]!.size)}</p>
+      {list(shown)}
+      {best.length > CLIQUES && <button type="button" className="more" aria-expanded={open} onClick={() => setOpen(!open)}><Icon name={open ? 'up' : 'down'} />{open ? t.cliquesLess : t.cliqueIdeasAll(best.length)}</button>}
+      {mine && !best.includes(mine) && <><p>{t.cliqueMine}</p>{list([mine])}</>}
+    </>
   )
 }
 
@@ -248,7 +279,7 @@ export function StatsView() {
             <p>{t.steps(web.farthest.links)}</p>
           </Card>
         )}
-        <Cliques data={counted} me={me} />
+        <Cliques data={counted} known={data} me={me} />
         {s.mostChavrutot.length > 0 && <Card title={t.statMost}><Ranking rows={s.mostChavrutot} amount={t.count}>{personLink}</Ranking></Card>}
         {s.longest.length > 0 && <Card title={t.statLongest}><Ranking rows={s.longest} amount={t.yearsN}>{pairLink}</Ranking></Card>}
         {web && <Card title={t.statCenter} note={t.centerNote(web.people)}><Ranking rows={web.center} amount={(n) => t.linksAway(decimal.format(n))}>{personLink}</Ranking></Card>}

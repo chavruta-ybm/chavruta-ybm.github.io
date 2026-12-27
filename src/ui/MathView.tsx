@@ -9,6 +9,7 @@ import { sampleOf } from '../domain/sample'
 import { fullName } from '../domain/search'
 import { statistics } from '../domain/statistics'
 import { theoryOf } from '../domain/theory'
+import { runsOf, timeOf } from '../domain/timing'
 import type { Person } from '../domain/types'
 import { useApp } from './context'
 import { AT, DOTS, LINKS, STEPS, type Algorithm, type Cards, type Dot, type Marks, type Sample } from './drawings'
@@ -104,7 +105,26 @@ function Steps({ of }: { of: Algorithm }) {
   )
 }
 
-function AlgorithmCard({ of, time }: { of: Algorithm; time: Part[] }) {
+/** How long each algorithm takes over the whole tree on this device, one after the other, so that the page does not stop meanwhile. */
+function useTimes(graph: Graph | undefined): Partial<Record<Algorithm, number>> {
+  const [times, setTimes] = useState<Partial<Record<Algorithm, number>>>({})
+  useEffect(() => {
+    if (!graph) return
+    const runs = Object.entries(runsOf(graph)) as [Algorithm, () => unknown][]
+    let timer = 0
+    const next = () => {
+      const [of, run] = runs.shift()!
+      const took = timeOf(run)
+      setTimes((before) => ({ ...before, [of]: took }))
+      if (runs.length) timer = window.setTimeout(next, 50)
+    }
+    timer = window.setTimeout(next, 600)
+    return () => window.clearTimeout(timer)
+  }, [graph])
+  return times
+}
+
+function AlgorithmCard({ of, time, took }: { of: Algorithm; time: Part[]; took: number | undefined }) {
   const { title, what, how, where } = t.math.algorithms[of]
   return (
     <section className="stat idea" id={`how-${of}`}>
@@ -114,7 +134,7 @@ function AlgorithmCard({ of, time }: { of: Algorithm; time: Part[] }) {
       <Steps of={of} />
       <p>{of === 'louvain' || of === 'power' ? t.math.timeOfRound : t.math.time}</p>
       <Formula lines={time} />
-      <div className="here"><p><b>{t.math.where}</b> {where}</p></div>
+      <div className="here"><p><b>{t.math.took}</b> {took === undefined ? t.math.timing : t.math.tookTime(took)}</p><p><b>{t.math.where}</b> {where}</p></div>
     </section>
   )
 }
@@ -157,6 +177,7 @@ export function MathView({ at }: { at: string | null }) {
     if (found) setDrawnFrom({ graph: found.graph, me, withUnverified })
   }
   const samples = useMemo(() => (drawnFrom.graph ? samplesOf(drawnFrom.graph, drawnFrom.me) : null), [drawnFrom])
+  const times = useTimes(drawnFrom.graph)
   useEffect(() => { if (at) show(at) }, [at])
   const m = t.math
 
@@ -250,7 +271,7 @@ export function MathView({ at }: { at: string | null }) {
         ['matching', [row('O(', sup('|V|', 3), ')')]],
         ['shuffle', ['O(n)', row('P = ', frac(1, 'n!'), ' ,  ', frac(1, '5!'), ' = ', frac(1, 120))]],
         ['names', ['O(n)']],
-      ] as [Algorithm, Part[]][]).map(([of, time]) => [`how-${of}`, <AlgorithmCard key={of} of={of} time={time} />]) },
+      ] as [Algorithm, Part[]][]).map(([of, time]) => [`how-${of}`, <AlgorithmCard key={of} of={of} time={time} took={times[of]} />]) },
     ]
   }
   const all = parts()

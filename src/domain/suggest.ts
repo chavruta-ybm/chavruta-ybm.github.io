@@ -35,7 +35,7 @@ const kinds = (graph: Graph, id: string): Map<Kind, number> => {
 const reversed = { older: 'younger', younger: 'older', equal: 'equal' } as const
 
 /** Sedarim of the last years, and whether he learned in them at all. */
-function lately(graph: Graph, id: string, year: number) {
+export function lately(graph: Graph, id: string, year: number) {
   const recent = [...graph.adjacency.get(id)!.values()].flat().filter((c) => c.toYear !== null && c.toYear >= year - LATELY)
   return { active: recent.length > 0, sedarim: new Set(recent.flatMap((c) => c.seder ?? [])) }
 }

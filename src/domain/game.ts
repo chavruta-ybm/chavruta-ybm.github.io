@@ -48,7 +48,7 @@ const WRONG: Record<number, Suits[][]> = {
   1: [[farFrom], [farFrom]], 2: [[nearAnswer], [farFrom]], 3: [[nearAnswer], [nearAnswer]], 4: [[nearAnswer], [nearHim]], 5: [[nearAnswer], [nearAnswer, nearHim]],
 }
 
-function shuffled<T>(all: readonly T[], random: () => number): T[] {
+export function shuffled<T>(all: readonly T[], random: () => number): T[] {
   const out = [...all]
   for (let i = out.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1))
