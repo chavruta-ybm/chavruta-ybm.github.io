@@ -65,6 +65,13 @@ describe('guess the chavruta', () => {
     expect(asked.length).toBe([...g.adjacency.values()].reduce((n, of) => n + of.size, 0) / 2)
     expect(asked.at(-1)).toBe('m30-0/x')
   })
+  test('whoever shares his name with another, also one with no chavruta, is not in it: no machzor tells them apart', () => {
+    const g = buildGraph({ people: [...many, person('other', 35, { firstName: 'm30-0' })], chavrutot: wide })
+    for (let seed = 1; seed <= 100; seed++) {
+      const q = askQuestion(g, null, none, 1, dice(seed))!
+      expect([q.of, ...q.options].every((p) => p.id !== 'm30-0' && p.id !== 'other')).toBe(true)
+    }
+  })
   test('no name twice, and nothing when the tree is too small', () => {
     const people = ['a', 'b', 'c', 'd'].map((id) => person(id))
     const small = buildGraph({ people, chavrutot: [row('a', 'b'), row('c', 'd')] })

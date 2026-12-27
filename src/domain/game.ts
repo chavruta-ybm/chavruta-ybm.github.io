@@ -34,7 +34,7 @@ const levelOf = (a: Person, b: Person) => {
 }
 
 /**
- * How much a wrong option suits, the lowest first. To begin with it is far from the one asked about, so the machzor gives a
+ * How much a wrong option suits, the lowest first. To begin with it is far from the one asked about, so whoever knows the machzorim has a
  * hint; then near the right one, so that it gives none; and at last it may also be near the one asked about, as one would expect.
  */
 type Suits = (p: Person, of: Person, answer: Person) => number
@@ -60,10 +60,14 @@ function shuffled<T>(all: readonly T[], random: () => number): T[] {
 /**
  * A question of `level`, or of the nearest level that has one, or null when there is none. The right answer is only a chavruta
  * that is not in doubt, and a wrong one never learned with him as far as the tree knows, not even in doubt. Rabbis are left out,
- * and so is `me`, who would know. No pair in `asked` is asked about.
+ * and so is `me`, who would know,
+ * and whoever shares his name with another, since the game shows no machzor to tell them apart. No pair in `asked` is asked about.
  */
 export function askQuestion(graph: Graph, me: string | null, asked: ReadonlySet<string>, level: number, random: () => number = Math.random): Question | null {
-  const plays = (id: string) => id !== me && !graph.people.get(id)!.isRabbi
+  const nameOf = (p: Person) => normalize(fullName(p))
+  const named = new Map<string, number>()
+  for (const p of graph.people.values()) named.set(nameOf(p), (named.get(nameOf(p)) ?? 0) + 1)
+  const plays = (id: string) => id !== me && !graph.people.get(id)!.isRabbi && named.get(nameOf(graph.people.get(id)!)) === 1
   const players = new Map<string, Person>()
   const pairs: { pair: string; two: [Person, Person]; periods: Chavruta[]; off: number }[] = []
   for (const [id, partners] of graph.adjacency) {
@@ -81,16 +85,13 @@ export function askQuestion(graph: Graph, me: string | null, asked: ReadonlySet<
   for (const { pair, two, periods } of byLevel) {
     const [of, answer] = shuffled(two, random) as [Person, Person]
     const options = [answer]
-    // One name twice would be a riddle of another kind, or one person who was entered twice.
-    const names = new Set(two.map((p) => normalize(fullName(p))))
     const free = [...players.values()].filter((p) => p !== of && !graph.adjacency.get(of.id)!.has(p.id))
     for (const ways of WRONG[level]!) {
       const suits = ways[Math.floor(random() * ways.length)]!
-      const pool = shuffled(free.filter((p) => !names.has(normalize(fullName(p)))), random).sort((a, b) => suits(a, of, answer) - suits(b, of, answer)).slice(0, POOL)
+      const pool = shuffled(free.filter((p) => !options.includes(p)), random).sort((a, b) => suits(a, of, answer) - suits(b, of, answer)).slice(0, POOL)
       const wrong = pool[Math.floor(random() * pool.length)]
       if (!wrong) break
       options.push(wrong)
-      names.add(normalize(fullName(wrong)))
     }
     if (options.length === OPTIONS) return { of, answer, options: shuffled(options, random), periods, pair }
   }

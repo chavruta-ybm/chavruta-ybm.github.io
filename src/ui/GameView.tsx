@@ -4,7 +4,7 @@ import type { Graph } from '../domain/graph'
 import { fullName } from '../domain/search'
 import { useApp } from './context'
 import { Icon } from './Icon'
-import { detailsText, whenText } from './period'
+import { whenText } from './period'
 import { to } from './router'
 import { t } from './text'
 
@@ -54,13 +54,13 @@ export function GameView({ game, setGame }: { game: Game | null; setGame(game: G
       <h2>{t.game}</h2>
       <p className="score"><strong>{t.gameLevel(level, TOP_LEVEL)}</strong><span>{t.gameScore(game.right, game.answered)}</span>{game.streak > 1 && <b>{t.gameStreak(game.streak)}</b>}</p>
       <div className="riddle">
-        <h3 ref={heading} tabIndex={-1}><span>{t.gameAsk}</span> <strong>{detailsText(of)}</strong></h3>
+        <h3 ref={heading} tabIndex={-1}><span>{t.gameAsk}</span> <strong>{fullName(of)}</strong></h3>
         <div className="choices">
           {options.map((p) => {
             const mark = !chosen ? null : p === answer ? 'right' : p.id === chosen ? 'wrong' : 'other'
             return (
               <button key={p.id} type="button" className={mark ?? undefined} disabled={!!chosen} onClick={() => choose(p.id)}>
-                <span>{detailsText(p)}</span>{mark === 'right' ? <Icon name="check" /> : mark === 'wrong' && <Icon name="close" />}
+                <span>{fullName(p)}</span>{mark === 'right' ? <Icon name="check" /> : mark === 'wrong' && <Icon name="close" />}
               </button>
             )
           })}

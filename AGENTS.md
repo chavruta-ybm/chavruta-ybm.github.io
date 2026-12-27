@@ -80,7 +80,8 @@ in `.env.example` set, it runs in **shared mode** on Supabase: [docs/SETUP-SHARE
 18. **Ideas for a chavruta** (`suggest.ts`) are only for whoever this device says is "me", and each says why. Only confirmed chavrutas count, only people with one in
     the last years are offered, never a rabbi, and always through a shared chavruta.
 19. **The game** (`game.ts`) asks only about confirmed chavrutas, and a wrong option is never someone he may have learned with, also not an unverified one.
-    Rabbis and "me" are left out. It gets harder: the more machzorim between the two, the higher the level (owner's decision), and the wrong options hint less. The score is not kept anywhere: it lasts until the page is loaded again.
+    Rabbis and "me" are left out. It gets harder: the more machzorim between the two, the higher the level (owner's decision), and the wrong options hint less.
+    It never shows a machzor (owner's decision), so whoever shares his full name with another is left out too. The score is not kept anywhere: it lasts until the page is loaded again.
 20. **Migrations are never edited once run.** Add a new numbered file. Tests run all of them in order.
 
 ## Admin tools
