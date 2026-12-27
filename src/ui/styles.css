@@ -288,7 +288,8 @@ textarea { resize: vertical; }
 .amount { color: var(--muted); font-size: 0.95rem; white-space: nowrap; }
 .dynasty { display: flex; flex-wrap: wrap; gap: 8px 4px; margin: 0; padding: 0; list-style: none; }
 .dynasty li { display: flex; align-items: center; gap: 4px; }
-.dynasty li + li::before { content: '‹'; color: var(--muted); font-size: 1.2rem; }
+/* Mirrored by the browser in right-to-left text: it points left, to the next one. */
+.dynasty li + li::before { content: '›'; color: var(--muted); font-size: 1.2rem; }
 .dynasty a { padding: 6px 12px; border: 1px solid var(--line); border-radius: 10px; }
 .dynasty a.mine { border-color: var(--gold); background: var(--gold); color: var(--on-gold); }
 .dynasty small { font-weight: 400; }
