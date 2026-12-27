@@ -32,7 +32,7 @@ in `.env.example` set, it runs in **shared mode** on Supabase: [docs/SETUP-SHARE
 |---|---|
 | `src/domain/` | Plain TypeScript, no browser or React. `types.ts` data model, `graph.ts` tree, shortest path and validation, `layout.ts` radial layout, `kinship.ts` the family names on the badges (אבא, דוד…), relative to whoever is in the middle, `hebrew.ts` years and gematria, `search.ts` names, also those that are spelled in another way, `statistics.ts` the numbers of the statistics page, `generations.ts` its dynasties and machzorim, `theory.ts` the graph theory of the page about mathematics, `sample.ts` ten people linked just as the small graph of that page, so that its drawings are of real people (owner's decision), `network.ts` its social network analysis, `cliques.ts` the largest groups in which everyone learned with everyone, and which chavruta would make a larger one, `timing.ts` how long each algorithm takes, for the page about mathematics, `suggest.ts` ideas for a chavruta, `game.ts` the questions of the game |
 | `src/data/store.ts` | The interface between the app and its storage. `deviceStore.ts` and `supabaseStore.ts` implement it; `index.ts` picks one |
-| `src/ui/` | React. `App.tsx` loading and shell, `TreeView.tsx`, `PersonPanel.tsx`, `PeopleView.tsx`, `PathView.tsx`, `StatsView.tsx`, `GameView.tsx` "נחש את החברותא", `MathView.tsx` graph theory by the tree itself, from the menu only, with `drawings.ts` the small graph and the steps of the algorithms, and `formula.tsx` formulas in MathML, `SearchButton.tsx`, `AddedBy.tsx` who added a row, `HistoryView.tsx`, `MembersView.tsx` and `SuggestionsView.tsx` (admins), `forms.tsx`, `preference.ts` what is kept on the device, `Icon.tsx` the symbols on action buttons, `text.ts` every visible string |
+| `src/ui/` | React. `App.tsx` loading and shell, `TreeView.tsx`, `PersonPanel.tsx`, `PeopleView.tsx`, `PathView.tsx`, `StatsView.tsx`, `GameView.tsx` "נחש את החברותא", `MathView.tsx` graph theory by the tree itself, from the menu only, with `drawings.ts` the small graph and the steps of the algorithms, and `formula.tsx` formulas in MathML, `Moved.tsx` where the tree is now, `SearchButton.tsx`, `AddedBy.tsx` who added a row, `HistoryView.tsx`, `MembersView.tsx` and `SuggestionsView.tsx` (admins), `forms.tsx`, `preference.ts` what is kept on the device, `Icon.tsx` the symbols on action buttons, `text.ts` every visible string |
 | `supabase/migrations/` | The whole backend: tables, constraints, permissions, history |
 | `tests/` | `postgres.ts` runs the real migrations in an in-process Postgres, for `database.test.ts`, `admin.test.ts`, `members.test.ts`, `corrections.test.ts` and others |
 | `.github/workflows/publish.yml` | Every push to `main`: tests, build, GitHub Pages |
@@ -95,7 +95,7 @@ from the history. Loading a backup is limited to admins in the menu only: any me
 make the same edits by hand.
 
 **Viewing only** (menu, admins): `set_read_only` in `0009_read_only_and_activity.sql` stops every change to the tree in the database, admins' too, and the app then says
-that the site is under maintenance and hides what changes it. Made for moving the data to the portal: turn it on first, and only then save the backup file, so that it has
+that the tree moved to the portal and hides what changes it. Made for moving the data to the portal: turn it on first, and only then save the backup file, so that it has
 every change. Deal with the waiting suggestions and reports before, since they are not in the file.
 
 Roles are `member`, `admin` and `blocked`, changed in the app under חברים והרשאות. Blocking keeps the
@@ -173,8 +173,10 @@ table and the admin functions refuse access.
 
 **Not yet tested:** the admin tools on the live site, and real phones.
 
-A read-only version of the tree is being added to the yeshiva's student portal. Its state is in
-`private/portal-pr.md`, on the owner's computer only.
+**Moved to the yeshiva's student portal on 27 December 2026.** The data was handed over that day, and this site is viewing only.
+In shared mode every visit opens on `Moved.tsx`, before signing in: a link to the tree in the portal and three drawings of how to get
+to it, since the portal's sign-in does not lead back to the page that was asked for. Whoever cannot get in there may still view the old tree.
+If the data is ever to be edited here again, turn viewing only off and take that page out.
 
 Known limits:
 - A group of three is recorded as three pairs.

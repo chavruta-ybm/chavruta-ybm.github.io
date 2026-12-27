@@ -16,6 +16,7 @@ import { Gate } from './Gate'
 import { HistoryView } from './HistoryView'
 import { MathView } from './MathView'
 import { MembersView } from './MembersView'
+import { Moved } from './Moved'
 import { PathView } from './PathView'
 import { PeopleView } from './PeopleView'
 import { PersonPanel } from './PersonPanel'
@@ -48,6 +49,8 @@ export function App({ store }: { store: Store }) {
   /** The game's tab is marked as new until it is opened on this device. */
   const [seenGame, setSeenGame] = usePreference('seen-game')
   const [failed, setFailed] = useState(false)
+  /** On every visit: the tree moved to the yeshiva's portal. */
+  const [moved, setMoved] = useState(store.kind === 'shared')
   /** On a phone: only the map, without the person's details below it. */
   const [folded, setFolded] = useState(false)
   const [notice, setNotice] = useState('')
@@ -137,6 +140,7 @@ export function App({ store }: { store: Store }) {
 
   const graph = useMemo(() => data && buildGraph(data), [data])
 
+  if (moved) return <Moved onStay={() => setMoved(false)} />
   if (session && session.status !== 'ready') return <Gate store={store} session={session} onDone={refresh} />
   if (!session || !data || !graph)
     return (
@@ -179,7 +183,7 @@ export function App({ store }: { store: Store }) {
       </header>
 
       {store.kind === 'demo' && <p className="notice demo">{t.demo}</p>}
-      {readOnly && <p className="notice" role="status">{t.readOnly}</p>}
+      {readOnly && <p className="notice" role="status">{t.readOnly} <button className="quiet" onClick={() => setMoved(true)}>{t.howToGet}</button></p>}
       {notice && (
         <p className="notice" role="alert">{notice} <button className="quiet" onClick={() => setNotice('')}>{t.close}</button></p>
       )}
