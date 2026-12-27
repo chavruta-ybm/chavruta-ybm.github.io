@@ -23,12 +23,34 @@ test('loads past the 1000-row page limit and maps the columns', async () => {
   const pair = { id: 'c', person_a: 'p0', person_b: 'p1', from_year: 5784, to_year: 5785, seder: 'noon', same_shiur: true, topic: 'x', unverified: true, created_by: null, updated_at: 'v2' }
   const { store } = storeWith((url) => {
     const start = Number(url.searchParams.get('offset') ?? 0)
-    return url.pathname.endsWith('/people') ? all.slice(start, start + 1000) : [pair]
+    return url.pathname.endsWith('/people') ? all.slice(start, start + 1000) : [pair].slice(start)
   })
   const data = await store.load()
   expect(data.people).toHaveLength(1500)
   expect(data.people[0]).toEqual({ id: 'p0', firstName: 'f0', lastName: '', isRabbi: true, machzor: 35, createdBy: 'u', version: 'v1' })
   expect(data.chavrutot).toEqual([{ id: 'c', personA: 'p0', personB: 'p1', fromYear: 5784, toYear: 5785, seder: 'noon', sameShiur: true, topic: 'x', unverified: true, createdBy: null, version: 'v2' }])
+})
+
+test('what opening needs is asked for together with the session, used once, and not kept for whoever is not a member', async () => {
+  let role: string | null = 'member'
+  const { store, calls } = storeWith((url) => (url.pathname.endsWith('/members') ? (role ? [{ role, person_id: null }] : []) : url.pathname.includes('/rpc/') ? true : []))
+  const user = { id: 'u', email: 'a@example.com', user_metadata: {} }
+  vi.spyOn((store as unknown as { db: { auth: { getSession(): Promise<unknown> } } }).db.auth, 'getSession').mockResolvedValue({ data: { session: { user } } })
+  const asked = (what: string) => calls.filter((c) => c.url.pathname.endsWith(what)).length
+  expect((await store.session()).status).toBe('ready')
+  const before = asked('/people')
+  expect(before).toBeGreaterThan(0)
+  await Promise.all([store.load(), store.readOnly()])
+  expect([asked('/people'), asked('/is_read_only')]).toEqual([before, 1])
+  await store.load() // again: what there is now, not the same answer
+  expect(asked('/people')).toBe(before * 2)
+  for (const [other, status] of [['blocked', 'blocked'], [null, 'needsCode']] as const) {
+    role = other
+    expect((await store.session()).status).toBe(status)
+    const now = asked('/people')
+    await store.load()
+    expect(asked('/people')).toBeGreaterThan(now)
+  }
 })
 
 test('whether anybody changed the tree since it was loaded', async () => {

@@ -180,6 +180,7 @@ was asked for. When viewing only is turned off, the banner is only before signin
 
 Known limits:
 - A group of three is recorded as three pairs.
+- Opening is as many waits as there are requests one after the other. So `SupabaseStore.session()` asks at once for all that opening needs (`opening`), the two long tables two pages at a time, and the tree is shown before suggestions, reports and names of who added arrive. Do not put them back in a row.
 - Changes by others appear within a minute, or on returning to the app (`changedSince`, asked every minute; `keepSame` keeps what did not change, so the screen does not jump). The map stays where it was moved to.
 - Role changes are not recorded in the history.
 - The first admin is made in the SQL Editor. Deleting someone's sign-in account is done in the Supabase dashboard.

@@ -70,22 +70,25 @@ export function App({ store }: { store: Store }) {
     try {
       const s = await enter(store)
       if (s.status === 'ready') {
-        const [loaded, waiting, changes, added, closed, reported] = await Promise.all([
-          store.load(), store.corrections?.pending() ?? [],
-          // Only for a number in the menu: without it the app works all the same.
-          (s.isAdmin && store.admin?.history(100, s.userId).catch((e: unknown) => { console.error(e); return [] })) || [],
-          store.contributors?.().catch((e: unknown) => { console.error(e); return null }) ?? null,
+        // If one of these fails, the app works all the same with what it had.
+        const later = <T,>(asked: Promise<T> | undefined, show: (answer: T) => void) =>
+          asked?.then((answer) => { if (turn === lastLoad.current) show(answer) }, console.error)
+        const aside = [
+          later(store.corrections?.pending(), setSuggestions), later(store.contributors?.(), setContributors), later(store.reports?.pending(), setReports),
+          s.isAdmin && later(store.admin?.history(100, s.userId), (changes) => setOthersChanges(changes.map((c) => c.id))), // for a number in the menu
+        ]
+        const [loaded, closed] = await Promise.all([
+          store.load(),
           // If this fails the database still refuses, and says why.
           store.readOnly?.().catch((e: unknown) => { console.error(e); return false }) ?? false,
-          store.reports?.pending().catch((e: unknown) => { console.error(e); return null }) ?? null,
         ])
         if (turn !== lastLoad.current) return
-        setReports(reported)
         setReadOnly(closed)
-        setContributors(added)
-        setOthersChanges(changes.map((c) => c.id))
         setData((before) => keepSame(before, loaded))
-        setSuggestions(waiting)
+        setSession(s)
+        setFailed(false)
+        await Promise.all(aside) // the tree is on the screen already; whoever saved something waits for all of it
+        return
       }
       setSession(s)
       setFailed(false)

@@ -99,6 +99,8 @@ const PAGE = 1000 // Supabase returns at most this many rows per request
 export class SupabaseStore implements Store {
   readonly kind = 'shared'
   private db: SupabaseClient
+  /** What opening the app needs, asked for together with the session instead of after it. Each is used once. */
+  private ahead = new Map<string, Promise<unknown>>()
 
   constructor(url: string, anonKey: string) {
     // PKCE returns a ?code= parameter. The default flow uses the #hash, which the router owns.
@@ -108,8 +110,16 @@ export class SupabaseStore implements Store {
   async session(): Promise<Session> {
     const { data } = await this.db.auth.getSession()
     const user = data.session?.user
+    this.ahead.clear()
     if (!user) return { status: 'signedOut' }
+    // Whoever is not a member gets nothing from these: the database checks each of them by itself.
+    for (const [name, ask] of Object.entries(this.opening)) {
+      const asked = ask()
+      asked.catch(() => {}) // whoever uses it hears of it
+      this.ahead.set(name, asked)
+    }
     const { data: member, error } = await this.db.from('members').select('role, person_id').eq('user_id', user.id).maybeSingle()
+    if (error || !member || member.role === 'blocked') this.ahead.clear()
     if (error) throw error
     if (!member) return { status: 'needsCode', email: user.email ?? '' }
     if (member.role === 'blocked') return { status: 'blocked', email: user.email ?? '' }
@@ -133,12 +143,28 @@ export class SupabaseStore implements Store {
     return data === true
   }
 
-  async load(): Promise<Snapshot> {
-    const [people, chavrutot] = await Promise.all([
-      this.all<PersonRow>('people'),
-      this.all<ChavrutaRow>('chavrutot'),
-    ])
-    return { people: people.map(toPerson), chavrutot: chavrutot.map(toChavruta) }
+  private readonly opening = {
+    load: async (): Promise<Snapshot> => {
+      const [people, chavrutot] = await Promise.all([
+        this.all<PersonRow>('people', 'id', 2),
+        this.all<ChavrutaRow>('chavrutot', 'id', 2),
+      ])
+      return { people: people.map(toPerson), chavrutot: chavrutot.map(toChavruta) }
+    },
+    readOnly: () => this.call('is_read_only'),
+    contributors: () => this.call('contributors'),
+    suggestions: () => this.all<SuggestionRow>('suggestions'),
+    reports: () => this.all<ReportRow>('reports'),
+  }
+
+  private open<K extends keyof SupabaseStore['opening']>(name: K): ReturnType<SupabaseStore['opening'][K]> {
+    const asked = this.ahead.get(name) ?? this.opening[name]()
+    this.ahead.delete(name)
+    return asked as ReturnType<SupabaseStore['opening'][K]>
+  }
+
+  load(): Promise<Snapshot> {
+    return this.open('load')
   }
 
   async changedSince({ people, chavrutot }: Snapshot): Promise<boolean> {
@@ -157,7 +183,7 @@ export class SupabaseStore implements Store {
   }
 
   async readOnly(): Promise<boolean> {
-    return (await this.call('is_read_only')) === true
+    return (await this.open('readOnly')) === true
   }
 
   async activity(): Promise<Activity> {
@@ -165,7 +191,7 @@ export class SupabaseStore implements Store {
   }
 
   async contributors(): Promise<Contributor[]> {
-    const rows = (await this.call('contributors')) as { user_id: string; person_id: string | null; name: string | null }[]
+    const rows = (await this.open('contributors')) as { user_id: string; person_id: string | null; name: string | null }[]
     return rows.map((r) => ({ id: r.user_id, personId: r.person_id, name: r.name }))
   }
 
@@ -191,7 +217,7 @@ export class SupabaseStore implements Store {
       person: p.id, new_first: p.firstName, new_last: p.lastName, new_rabbi: p.isRabbi, new_machzor: p.machzor,
     })),
     pending: async () => {
-      const rows = await this.all<SuggestionRow>('suggestions')
+      const rows = await this.open('suggestions')
       if (!rows.length) return []
       const emails = await this.emails()
       return rows.map((r): Suggestion => ({
@@ -217,7 +243,7 @@ export class SupabaseStore implements Store {
       if (error) throw error
     },
     pending: async () => {
-      const rows = await this.all<ReportRow>('reports')
+      const rows = await this.open('reports')
       if (!rows.length) return []
       const emails = await this.emails()
       return rows.map((r): Report => ({
@@ -300,13 +326,17 @@ export class SupabaseStore implements Store {
     if (!data.length) throw new ConflictError('not allowed, or already deleted')
   }
 
-  private async all<T>(table: string, key = 'id'): Promise<T[]> {
+  /** `atOnce`: how many pages to ask for together, for a table that is known to be long. */
+  private async all<T>(table: string, key = 'id', atOnce = 1): Promise<T[]> {
     const rows: T[] = []
-    for (;;) {
-      const { data, error } = await this.db.from(table).select('*').order(key).range(rows.length, rows.length + PAGE - 1)
-      if (error) throw error
-      rows.push(...(data as T[]))
-      if (data.length < PAGE) return rows
+    for (let page = 0; ; page += atOnce) {
+      const answers = await Promise.all(Array.from({ length: atOnce }, (_, i) =>
+        this.db.from(table).select('*').order(key).range((page + i) * PAGE, (page + i + 1) * PAGE - 1)))
+      for (const { data, error } of answers) {
+        if (error) throw error
+        rows.push(...(data as T[]))
+      }
+      if (answers.at(-1)!.data!.length < PAGE) return rows
     }
   }
 }
