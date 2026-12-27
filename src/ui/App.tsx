@@ -14,6 +14,7 @@ import { ChavrutaForm, MergeForm, PersonForm } from './forms'
 import { GameView } from './GameView'
 import { Gate } from './Gate'
 import { HistoryView } from './HistoryView'
+import { MathView } from './MathView'
 import { MembersView } from './MembersView'
 import { PathView } from './PathView'
 import { PeopleView } from './PeopleView'
@@ -192,6 +193,8 @@ export function App({ store }: { store: Store }) {
         <main><StatsView /></main>
       ) : route.view === 'game' ? (
         <main><GameView /></main>
+      ) : route.view === 'math' ? (
+        <main><MathView /></main>
       ) : route.view === 'history' && admin ? (
         <main><HistoryView admin={admin} /></main>
       ) : route.view === 'members' && admin ? (
@@ -292,6 +295,7 @@ function Menu({ app }: { app: AppState }) {
       </summary>
       <div className="menu-items">
         {store.kind === 'device' && <p className="muted">{t.onDevice}</p>}
+        <button onClick={run(() => go(to.math()))}><Icon name="math" />{t.math.title}</button>
         {store.kind === 'demo' ? <p>{t.demoMenu}</p> : (
           <>
             <button onClick={run(exportFile)}><Icon name="download" />{t.export}</button>

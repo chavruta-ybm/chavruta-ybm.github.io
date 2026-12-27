@@ -290,6 +290,7 @@ textarea { resize: vertical; }
 .dynasty small { font-weight: 400; }
 .dynasty.clique li + li::before { content: none; }
 .cliques { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.stat .more { justify-self: start; }
 .cliques > li + li { padding-top: 10px; border-top: 1px solid var(--line); }
 .pick { display: flex; align-items: center; gap: 8px; }
 .pick select { width: auto; }
@@ -308,6 +309,23 @@ textarea { resize: vertical; }
 .plot .tick { display: flex; justify-content: center; height: 24px; padding-top: 4px; color: var(--muted); font-size: 0.8rem; white-space: nowrap; }
 .plot [aria-pressed='true'] .tick { color: var(--ink); font-weight: 700; }
 @media (max-width: 480px) { .tiles { grid-template-columns: 1fr 1fr; } .tiles div:last-child:nth-child(odd) { grid-column: 1 / -1; } }
+
+/* Mathematics */
+.idea { align-content: start; }
+.drawing { width: 100%; max-width: 306px; height: auto; margin-inline: auto; direction: ltr; }
+.drawing line { stroke: var(--line); stroke-width: 2; }
+.drawing line.on { stroke: var(--teal); stroke-width: 4; }
+.drawing marker path { fill: var(--ink); }
+.drawing circle { fill: var(--surface); stroke: var(--branch); stroke-width: 2; }
+.drawing .on circle { fill: var(--teal); stroke: var(--teal); }
+.drawing .gold circle, .drawing .color2 circle { fill: var(--gold); stroke: var(--ink); }
+.drawing .color1 circle { fill: var(--primary); stroke: var(--ink); }
+.drawing .color3 circle { fill: var(--surface); stroke: var(--ink); stroke-dasharray: 3 2; }
+.drawing text { fill: var(--ink); font: 700 12px system-ui, sans-serif; text-anchor: middle; dominant-baseline: central; }
+.drawing .on text { fill: var(--surface); }
+.drawing .gold text { fill: var(--on-gold); }
+.formula { justify-self: center; padding: 2px 12px; border-radius: 8px; background: var(--bg); font-family: 'Cambria Math', Georgia, serif; }
+.here { display: grid; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line); }
 
 /* The game */
 .game { max-width: 560px; }

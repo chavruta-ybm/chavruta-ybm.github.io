@@ -9,6 +9,7 @@ import { suggestFor } from '../domain/suggest'
 import { statistics, timeline, type Day, type Pair, type Ranked } from '../domain/statistics'
 import type { Person, Snapshot } from '../domain/types'
 import { useApp } from './context'
+import { Icon } from './Icon'
 import { to } from './router'
 import { t } from './text'
 
@@ -31,12 +32,12 @@ function Bars<T>({ rows, name, id }: { rows: Ranked<T>[]; name(of: T): string; i
   )
 }
 
-/** Columns along time, the oldest first. What the chosen one is stands above them, the newest to begin with. */
-function Columns({ columns, label }: { columns: { key: string | number; short: string; n: number; says: ReactNode }[]; label: string }) {
+/** Columns in their order, mostly along time. What the chosen one is stands above them: `start` to begin with, or else the last. */
+export function Columns({ columns, label, start = columns.length - 1 }: { start?: number; columns: { key: string | number; short: string; n: number; says: ReactNode }[]; label: string }) {
   const [chosen, setChosen] = useState<string | number | null>(null)
   const most = Math.max(1, ...columns.map((c) => c.n))
   const at = Math.max(0, columns.findIndex((c) => c.key === chosen))
-  const current = columns[chosen === null ? columns.length - 1 : at]!
+  const current = columns[chosen === null ? start : at]!
   const every = Math.ceil(columns.length / 6) // so that the names below do not meet
   return (
     <div className="columns" role="group" aria-label={label}>
@@ -124,14 +125,15 @@ const Dynasty = ({ people, me }: { people: Person[]; me: string | null }) => (
 
 const CLIQUES = 3
 
-/** The largest groups in which everyone learned with everyone. Mine come first. */
+/** The largest groups in which everyone learned with everyone. Mine come first, and the button shows all the others. */
 function Cliques({ data, me }: { data: Snapshot; me: string | null }) {
   const all = useMemo(() => largestCliques(buildGraph(data)), [data])
+  const [open, setOpen] = useState(false)
   if (!all.length) return null
   const mine = (group: Person[]) => group.some((p) => p.id === me)
-  const shown = [...all.filter(mine), ...all.filter((group) => !mine(group))].slice(0, CLIQUES)
+  const shown = [...all.filter(mine), ...all.filter((group) => !mine(group))].slice(0, open ? undefined : CLIQUES)
   return (
-    <Card wide title={t.statClique} note={all.length > CLIQUES ? t.cliquesMore(all.length - CLIQUES) : undefined}>
+    <Card wide title={t.statClique}>
       <p>{t.cliqueIntro(all[0]!.length)}</p>
       <ul className="cliques">
         {shown.map((group) => (
@@ -140,6 +142,7 @@ function Cliques({ data, me }: { data: Snapshot; me: string | null }) {
           </li>
         ))}
       </ul>
+      {all.length > CLIQUES && <button type="button" className="more" aria-expanded={open} onClick={() => setOpen(!open)}><Icon name={open ? 'up' : 'down'} />{open ? t.cliquesLess : t.cliquesAll(all.length)}</button>}
     </Card>
   )
 }

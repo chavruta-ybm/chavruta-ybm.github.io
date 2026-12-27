@@ -21,6 +21,7 @@ const PATHS = {
   signOut: 'M10 4H5v16h5M15 8l4 4-4 4M19 12H9',
   down: 'M5.5 9l6.5 6.5L18.5 9',
   up: 'M5.5 15.5L12 9l6.5 6.5',
+  math: 'M17 7.5V4.5H6.5L13 12l-6.5 7.5H17v-3',
   search: 'M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0zM15.5 15.5L21 21',
 }
 export type IconName = keyof typeof PATHS
