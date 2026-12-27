@@ -30,9 +30,9 @@ in `.env.example` set, it runs in **shared mode** on Supabase: [docs/SETUP-SHARE
 
 | Path | What it holds |
 |---|---|
-| `src/domain/` | Plain TypeScript, no browser or React. `types.ts` data model, `graph.ts` tree, shortest path and validation, `layout.ts` radial layout, `kinship.ts` the family names on the badges (אבא, דוד…), relative to whoever is in the middle, `hebrew.ts` years and gematria, `search.ts` names, `statistics.ts` the numbers of the statistics page, `generations.ts` its dynasties and machzorim, `theory.ts` the graph theory of the page about mathematics, `cliques.ts` the largest groups in which everyone learned with everyone, `suggest.ts` ideas for a chavruta, `game.ts` the questions of the game |
+| `src/domain/` | Plain TypeScript, no browser or React. `types.ts` data model, `graph.ts` tree, shortest path and validation, `layout.ts` radial layout, `kinship.ts` the family names on the badges (אבא, דוד…), relative to whoever is in the middle, `hebrew.ts` years and gematria, `search.ts` names, `statistics.ts` the numbers of the statistics page, `generations.ts` its dynasties and machzorim, `theory.ts` the graph theory of the page about mathematics, `network.ts` its social network analysis, `cliques.ts` the largest groups in which everyone learned with everyone, `suggest.ts` ideas for a chavruta, `game.ts` the questions of the game |
 | `src/data/store.ts` | The interface between the app and its storage. `deviceStore.ts` and `supabaseStore.ts` implement it; `index.ts` picks one |
-| `src/ui/` | React. `App.tsx` loading and shell, `TreeView.tsx`, `PersonPanel.tsx`, `PeopleView.tsx`, `PathView.tsx`, `StatsView.tsx`, `GameView.tsx` "נחש את החברותא", `MathView.tsx` graph theory by the tree itself, from the menu only, `SearchButton.tsx`, `AddedBy.tsx` who added a row, `HistoryView.tsx`, `MembersView.tsx` and `SuggestionsView.tsx` (admins), `forms.tsx`, `Icon.tsx` the symbols on action buttons, `text.ts` every visible string |
+| `src/ui/` | React. `App.tsx` loading and shell, `TreeView.tsx`, `PersonPanel.tsx`, `PeopleView.tsx`, `PathView.tsx`, `StatsView.tsx`, `GameView.tsx` "נחש את החברותא", `MathView.tsx` graph theory by the tree itself, from the menu only, with `drawings.ts` the small graph and the steps of the algorithms, and `formula.tsx` formulas in MathML, `SearchButton.tsx`, `AddedBy.tsx` who added a row, `HistoryView.tsx`, `MembersView.tsx` and `SuggestionsView.tsx` (admins), `forms.tsx`, `Icon.tsx` the symbols on action buttons, `text.ts` every visible string |
 | `supabase/migrations/` | The whole backend: tables, constraints, permissions, history |
 | `tests/` | `postgres.ts` runs the real migrations in an in-process Postgres, for `database.test.ts`, `admin.test.ts`, `members.test.ts`, `corrections.test.ts` and others |
 | `.github/workflows/publish.yml` | Every push to `main`: tests, build, GitHub Pages |
@@ -83,6 +83,7 @@ in `.env.example` set, it runs in **shared mode** on Supabase: [docs/SETUP-SHARE
     Rabbis and "me" are left out. It gets harder: the more machzorim between the two, the higher the level (owner's decision), and the wrong options hint less.
     It never shows a machzor (owner's decision), so whoever shares his full name with another is left out too. Leaving the page starts it over, or one could look up the answer (owner's decision).
     The longest streak of each day is kept in `game_streaks` (`0011_game.sql`), for a ranking by day, week from Sunday, month and ever, with names, for every member. The app counts the streak, so it can be cheated.
+    The names are by "זה אני" (`members.plays_as`, `0012_ranking_names.sql`), which is unchecked and gives no rights; the Google name is only for whoever did not say.
 20. **Migrations are never edited once run.** Add a new numbered file. Tests run all of them in order.
 
 ## Admin tools
@@ -165,7 +166,7 @@ against a stand-in API.
 
 **Live site:** https://chavruta-ybm.github.io/, published by GitHub Actions. The first
 address was https://chavruta-ybm.netlify.app. The Supabase project was created in December 2026.
-Migrations `0001` to `0011` have been run on it. Checked on the live project: without signing in, every
+Migrations `0001` to `0011` have been run on it. `0012` has not yet: until then only your own name is by "זה אני" in the ranking. Checked on the live project: without signing in, every
 table and the admin functions refuse access.
 
 **In use** since 25 December 2026: members add chavrutas themselves, and the portal's list of names has been loaded. On 26 December the planned pairs of 5781 to 5785 were added: 656 chavrutas, all `unverified`, and 15 people.

@@ -324,7 +324,29 @@ textarea { resize: vertical; }
 .drawing text { fill: var(--ink); font: 700 12px system-ui, sans-serif; text-anchor: middle; dominant-baseline: central; }
 .drawing .on text { fill: var(--surface); }
 .drawing .gold text { fill: var(--on-gold); }
-.formula { justify-self: center; padding: 2px 12px; border-radius: 8px; background: var(--bg); font-family: 'Cambria Math', Georgia, serif; }
+.formula { display: grid; gap: 10px; max-width: 100%; padding: 10px 12px; border-radius: 10px; background: var(--bg); overflow-x: auto; }
+.formula math { font-size: clamp(0.95rem, 4.2vw - 0.1rem, 1.15rem); }
+.contents h3, .contents h4 { margin: 0; }
+.contents > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px 24px; }
+.contents ul { margin: 0; padding: 0; list-style: none; }
+.contents li a { display: block; padding: 5px 0; font-weight: 400; }
+.idea, .contents { scroll-margin-top: 12px; }
+.idea [tabindex], .contents [tabindex] { outline: none; }
+.signs { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 6px 24px; margin: 0; }
+.signs div { display: grid; grid-template-columns: 70px 1fr; align-items: baseline; }
+.signs dt { text-align: right; padding-inline-end: 0; }
+.signs dd { margin: 0; padding-inline-start: 10px; }
+.part { display: grid; gap: 16px; }
+.part-title { display: flex; align-items: end; justify-content: space-between; gap: 12px; }
+.drawing .long { font-size: 8px; }
+.how { margin: 0; list-style: decimal; padding-inline-start: 22px; }
+.how li + li { margin-top: 4px; }
+.steps { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; }
+.steps .says { min-height: 5em; }
+.steps .actions { align-items: center; justify-content: space-between; }
+.cards { display: flex; justify-content: center; gap: 8px; min-height: 80px; align-items: center; }
+.cards span { padding: 8px 14px; border: 2px solid var(--branch); border-radius: 8px; font-size: 1.15rem; font-weight: 700; }
+.cards .on { border-color: var(--ink); background: var(--gold); color: var(--on-gold); }
 .here { display: grid; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line); }
 
 /* The game */

@@ -194,7 +194,7 @@ export function App({ store }: { store: Store }) {
       ) : route.view === 'game' ? (
         <main><GameView /></main>
       ) : route.view === 'math' ? (
-        <main><MathView /></main>
+        <main><MathView at={route.at} /></main>
       ) : route.view === 'history' && admin ? (
         <main><HistoryView admin={admin} /></main>
       ) : route.view === 'members' && admin ? (

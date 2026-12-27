@@ -102,7 +102,8 @@ export interface RankedStreak {
 /** Shared mode: the ranking of the game. */
 export interface Ranking {
   /** In each period the first ones, and your own line when it is lower. In the order of the places. */
-  load(): Promise<RankedStreak[]>
+  /** `me` is who this device says is using it, so that others see that name too. */
+  load(me: string | null): Promise<RankedStreak[]>
   /** Kept only when it is your longest today. */
   save(streak: number): Promise<void>
 }

@@ -28,6 +28,8 @@ export interface Theory {
   /** Links that could go without parting anybody. A tree has none. */
   extra: number
   triangles: number
+  /** Times that two learned with the same one. */
+  corners: number
   /** Of the times that two learned with the same one, how often they learned with each other too, 0 to 1. */
   closed: number
   /** Chavrutas of a person on average, and of a chavruta of theirs; and how many have fewer than theirs have on average. */
@@ -244,7 +246,7 @@ export function theoryOf(graph: Graph): Theory | null {
     bridges: { n: bridges.length, example: bridges.length ? (() => { const b = bridges.find(([x, y]) => net[x]!.length > 1 && net[y]!.length > 1) ?? bridges[0]!; return [all[b[0]]!, all[b[1]]!] as [Person, Person] })() : null },
     joints: { n: joints.length, most: joint && { of: all[joint.at]!, cuts: joint.cuts } },
     extra: pairs - n + groups.length,
-    triangles: corners / 3,
+    triangles: corners / 3, corners: twos,
     closed: twos ? corners / twos : 0,
     paradox: { own: sum / n, theirs: theirs.reduce((a, b) => a + b, 0) / n, share: net.filter((his, i) => his.length < theirs[i]!).length / n },
     core: coreOf(net),

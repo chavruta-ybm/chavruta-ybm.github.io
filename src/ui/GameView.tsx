@@ -63,7 +63,7 @@ export function GameView() {
   /** Null when there is none here, or it did not load. The game is the same without it. */
   const [ranking, setRanking] = useState<RankedStreak[] | null>(null)
   const [notSaved, setNotSaved] = useState(false)
-  const loadRanking = useCallback(async () => setRanking((await store.ranking?.load().catch((e: unknown) => { console.error(e); return null })) ?? null), [store])
+  const loadRanking = useCallback(async () => setRanking((await store.ranking?.load(me).catch((e: unknown) => { console.error(e); return null })) ?? null), [store, me])
   useEffect(() => void loadRanking(), [loadRanking])
   const heading = useRef<HTMLHeadingElement>(null)
   const forward = useRef<HTMLButtonElement>(null)

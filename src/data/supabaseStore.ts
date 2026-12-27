@@ -193,9 +193,10 @@ export class SupabaseStore implements Store {
   }
 
   readonly ranking: Ranking = {
-    load: async () => {
+    load: async (me) => {
+      if (me) await this.call('play_as', { person: me }).catch((e: unknown) => console.error(e)) // only the name depends on it
       const rows = (await this.call('game_ranking')) as { period: Period; place: number; streak: number; person_id: string | null; name: string | null; mine: boolean }[]
-      return rows.map(({ person_id, ...r }) => ({ ...r, personId: person_id }))
+      return rows.map(({ person_id, ...r }) => ({ ...r, personId: person_id ?? (r.mine ? me : null) }))
     },
     save: async (streak) => void (await this.call('save_streak', { n: streak })),
   }
