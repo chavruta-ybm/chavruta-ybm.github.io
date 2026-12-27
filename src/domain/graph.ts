@@ -172,8 +172,9 @@ export function joinYears(stretches: readonly Years[]): Years[] {
  * The rows for a form in which several sedarim, or years with a break between, were chosen: one row for
  * each seder in each stretch of years. No stretches means unknown years, and no sedarim a row with none. The row
  * being edited stays the row of its own seder and years, or becomes the first one chosen if those were taken off.
+ * `ofOthers`: whoever adds is not one of the two, so what is new waits for one of them to confirm it.
  */
-export function rowsFor(row: Chavruta, stretches: readonly Years[], chosen: readonly Seder[], isNew: boolean, newId: () => string): Chavruta[] {
+export function rowsFor(row: Chavruta, stretches: readonly Years[], chosen: readonly Seder[], isNew: boolean, newId: () => string, ofOthers = false): Chavruta[] {
   const sedarim: (Seder | null)[] = SEDARIM.filter((s) => chosen.includes(s))
   if (!sedarim.length) sedarim.push(null)
   const years = joinYears(stretches).map((y) => ({ fromYear: y.from, toYear: y.to }))
@@ -181,8 +182,8 @@ export function rowsFor(row: Chavruta, stretches: readonly Years[], chosen: read
   const ownSeder = sedarim.includes(row.seder) ? row.seder : sedarim[0] ?? null
   const ownYears = years.find((y) => row.fromYear !== null && y.fromYear <= row.toYear! && row.fromYear <= y.toYear) ?? all[0]!
   const others = all.flatMap((y) => sedarim.filter((s) => y !== ownYears || s !== ownSeder).map((seder): Chavruta =>
-    ({ ...row, ...y, id: newId(), seder, version: undefined, ...(!isNew && { unverified: false, createdBy: null }) })))
-  return [{ ...row, ...ownYears, seder: ownSeder }, ...others]
+    ({ ...row, ...y, id: newId(), seder, version: undefined, unverified: ofOthers, ...(!isNew && { createdBy: null }) })))
+  return [{ ...row, ...ownYears, seder: ownSeder, unverified: isNew ? ofOthers : row.unverified }, ...others]
 }
 
 export type ChavrutaProblem = 'samePerson' | 'halfYears' | 'yearOrder' | 'yearRange' | 'overlap'

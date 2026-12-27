@@ -99,6 +99,7 @@ export const t = {
   unverified: 'לא מאומת', verifyYes: 'כן, למדנו יחד', denyYes: 'לא למדנו יחד', didYou: 'למדתם יחד?',
   confirmDeny: (partner: string, when: string) => `לא למדת עם ${partner}? ${when}. החברותא הזאת תוסר מהעץ.`,
   confirmVerify: (partner: string, when: string) => `למדת עם ${partner}? ${when}`,
+  ofOthers: 'החברותא תסומן "לא מאומת", עד שאחד מהשניים יאשר שלמדו יחד.',
   overlapUnverified: 'החברותא הזאת כבר רשומה, אבל עוד לא מאומתת. כל אחד מהשניים יכול לאמת אותה: לוחצים "לאמת" לידה ברשימת החברותות שלו.',
 
   kinIs: (name: string, kin: string, of: string) => `${name} הוא ${kin} של ${of}`,

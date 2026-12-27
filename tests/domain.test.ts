@@ -76,6 +76,9 @@ describe('graph', () => {
     expect(rows(old, ['morning', 'noon'], false)).toEqual([['x', 'noon', 'v1', true], ['new2', 'morning', undefined, false]])
     expect(rows(old, ['evening', 'morning'], false)).toEqual([['x', 'morning', 'v1', true], ['new3', 'evening', undefined, false]])
     expect(rows(old, [], false)).toEqual([['x', null, 'v1', true]])
+    // Whoever is not one of the two: only what is new waits to be confirmed.
+    const marks = (row: Chavruta, isNew: boolean) => rowsFor(row, [], ['morning', 'noon'], isNew, () => 'n', true).map((c) => c.unverified)
+    expect([marks(fresh, true), marks({ ...old, unverified: false }, false)]).toEqual([[true, true], [false, true]])
   })
   test('years with a break between are a row each, and years that touch are one', () => {
     const y = (from: number, to = from) => ({ from, to })

@@ -176,6 +176,8 @@ export function ChavrutaForm({ draft, onClose }: { draft: ChavrutaDraft; onClose
   const [first, second] = [personOf(a), personOf(b)]
   const pairRows = (first && second && graph.adjacency.get(first.id)?.get(second.id)) || []
   const equals = sameShiur ?? pairRows.some((c) => c.sameShiur)
+  // Of two others: one of them has to confirm it (owner's decision). On one's own device there is nobody to ask.
+  const ofOthers = app.store.kind !== 'device' && (app.me === null || (first?.id !== app.me && second?.id !== app.me))
   const agesDiffer = first && second && ageText(first, second, []) !== ''
 
   async function submit(e: FormEvent) {
@@ -197,7 +199,7 @@ export function ChavrutaForm({ draft, onClose }: { draft: ChavrutaDraft; onClose
       unverified: existing?.unverified ?? false,
       createdBy: existing?.createdBy ?? null,
       version: existing?.version,
-    }, unknown ? [] : stretches, sedarim, !existing, () => crypto.randomUUID())
+    }, unknown ? [] : stretches, sedarim, !existing, () => crypto.randomUUID(), ofOthers)
     const saved = data.chavrutot.filter((c) => c.id !== existing?.id)
     for (const row of rows) {
       const wrong = chavrutaProblem(row, saved, thisYear)
@@ -253,6 +255,7 @@ export function ChavrutaForm({ draft, onClose }: { draft: ChavrutaDraft; onClose
         <label className="field"><span className="label">{t.topic} <span className="muted">({t.optional})</span></span>
           <input value={topic} maxLength={120} onChange={(e) => setTopic(e.target.value)} />
         </label>
+        {ofOthers && !existing && first && second && <p className="hint">{t.ofOthers}</p>}
         {problem && <p className="error" role="alert">{problem}</p>}
         <div className="dialog-actions">
           <button className="primary" disabled={busy}>{busy ? t.saving : t.save}</button>
