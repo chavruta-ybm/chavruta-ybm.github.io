@@ -306,6 +306,34 @@ textarea { resize: vertical; }
 .plot [aria-pressed='true'] .tick { color: var(--ink); font-weight: 700; }
 @media (max-width: 480px) { .tiles { grid-template-columns: 1fr 1fr; } .tiles div:last-child:nth-child(odd) { grid-column: 1 / -1; } }
 
+/* The game */
+.game { max-width: 560px; }
+.game .score { display: flex; align-items: center; gap: 10px; }
+.game .score b { padding: 0 10px; border-radius: 99px; background: var(--gold); color: var(--on-gold); }
+.riddle { display: grid; gap: 14px; margin-block: 14px; padding: 20px 18px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+.riddle h3 { margin: 0; font-size: 1rem; font-weight: 400; text-align: center; outline: none; }
+.riddle h3 strong { display: block; font: 800 1.6rem/1.3 var(--display); }
+.choices { display: grid; gap: 10px; }
+.choices button { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 52px; padding-inline: 16px; font-size: 1.05rem; text-align: start; }
+.choices button:disabled { opacity: 1; }
+.choices .other { color: var(--muted); }
+.choices .right { border: 2px solid var(--teal); }
+.choices .right .glyph { color: var(--teal); }
+.choices .wrong { border: 2px solid var(--danger); color: var(--danger); }
+.choices .glyph { flex: none; margin: 0; }
+.riddle .actions { align-items: center; }
+
+/* Between a phone and a wide screen: the header has to stay in one line */
+@media (max-width: 1060px) {
+  .top { gap: 8px; }
+  .top .wide { display: none; }
+  .top .short { display: inline; }
+  .top nav a { padding: 0 8px; }
+  .brand { gap: 8px; }
+  .brand img { height: 28px; }
+  .brand h1 { font-size: 1.15rem; }
+}
+
 /* Phones: tree on top, person below, navigation at the thumb */
 @media (max-width: 760px) {
   .top { padding-inline: 12px; min-height: 58px; gap: 8px; }

@@ -30,9 +30,9 @@ in `.env.example` set, it runs in **shared mode** on Supabase: [docs/SETUP-SHARE
 
 | Path | What it holds |
 |---|---|
-| `src/domain/` | Plain TypeScript, no browser or React. `types.ts` data model, `graph.ts` tree, shortest path and validation, `layout.ts` radial layout, `kinship.ts` the family names on the badges (אבא, דוד…), relative to whoever is in the middle, `hebrew.ts` years and gematria, `search.ts` names, `statistics.ts` the numbers of the statistics page, `generations.ts` its dynasties and machzorim, `suggest.ts` ideas for a chavruta |
+| `src/domain/` | Plain TypeScript, no browser or React. `types.ts` data model, `graph.ts` tree, shortest path and validation, `layout.ts` radial layout, `kinship.ts` the family names on the badges (אבא, דוד…), relative to whoever is in the middle, `hebrew.ts` years and gematria, `search.ts` names, `statistics.ts` the numbers of the statistics page, `generations.ts` its dynasties and machzorim, `suggest.ts` ideas for a chavruta, `game.ts` the questions of the game |
 | `src/data/store.ts` | The interface between the app and its storage. `deviceStore.ts` and `supabaseStore.ts` implement it; `index.ts` picks one |
-| `src/ui/` | React. `App.tsx` loading and shell, `TreeView.tsx`, `PersonPanel.tsx`, `PeopleView.tsx`, `PathView.tsx`, `StatsView.tsx`, `SearchButton.tsx`, `AddedBy.tsx` who added a row, `HistoryView.tsx`, `MembersView.tsx` and `SuggestionsView.tsx` (admins), `forms.tsx`, `Icon.tsx` the symbols on action buttons, `text.ts` every visible string |
+| `src/ui/` | React. `App.tsx` loading and shell, `TreeView.tsx`, `PersonPanel.tsx`, `PeopleView.tsx`, `PathView.tsx`, `StatsView.tsx`, `GameView.tsx` "נחש את החברותא", `SearchButton.tsx`, `AddedBy.tsx` who added a row, `HistoryView.tsx`, `MembersView.tsx` and `SuggestionsView.tsx` (admins), `forms.tsx`, `Icon.tsx` the symbols on action buttons, `text.ts` every visible string |
 | `supabase/migrations/` | The whole backend: tables, constraints, permissions, history |
 | `tests/` | `postgres.ts` runs the real migrations in an in-process Postgres, for `database.test.ts`, `admin.test.ts`, `members.test.ts` and `corrections.test.ts` |
 | `.github/workflows/publish.yml` | Every push to `main`: tests, build, GitHub Pages |
@@ -79,7 +79,9 @@ in `.env.example` set, it runs in **shared mode** on Supabase: [docs/SETUP-SHARE
     an admin deals with it in the page of the suggestions, where the menu's number counts both.
 18. **Ideas for a chavruta** (`suggest.ts`) are only for whoever this device says is "me", and each says why. Only confirmed chavrutas count, only people with one in
     the last years are offered, never a rabbi, and always through a shared chavruta.
-19. **Migrations are never edited once run.** Add a new numbered file. Tests run all of them in order.
+19. **The game** (`game.ts`) asks only about confirmed chavrutas, and a wrong option is never someone he may have learned with, also not an unverified one.
+    Rabbis and "me" are left out. The score is not kept anywhere: it lasts until the page is loaded again.
+20. **Migrations are never edited once run.** Add a new numbered file. Tests run all of them in order.
 
 ## Admin tools
 

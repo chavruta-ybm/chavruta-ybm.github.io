@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { readFile, toBackup } from '../data/backup'
 import { enter, takeInvite } from '../data/invite'
 import { sampleData } from '../data/sample'
@@ -11,6 +11,7 @@ import { Brand } from './Brand'
 import { AppContext, type AppState, type ChavrutaDraft } from './context'
 import { Dialog } from './Dialog'
 import { ChavrutaForm, MergeForm, PersonForm } from './forms'
+import { GameView, type Game } from './GameView'
 import { Gate } from './Gate'
 import { HistoryView } from './HistoryView'
 import { MembersView } from './MembersView'
@@ -60,6 +61,8 @@ export function App({ store }: { store: Store }) {
   const [failed, setFailed] = useState(false)
   /** On a phone: only the map, without the person's details below it. */
   const [folded, setFolded] = useState(false)
+  /** Kept here, so that a look at the tree in the middle does not start the game over. */
+  const [game, setGame] = useState<Game | null>(null)
   const [notice, setNotice] = useState('')
   const [question, setQuestion] = useState<{ text: string; yes: string; answer(yes: boolean): void } | null>(null)
   const [draft, setDraft] = useState<ChavrutaDraft | null>(null)
@@ -144,7 +147,7 @@ export function App({ store }: { store: Store }) {
     confirm: (text, yes = t.delete) => new Promise((answer) => setQuestion({ text, yes, answer })),
     editChavruta: setDraft, editPerson: setEditing, mergeInto: setMerging,
   }
-  const tab = (view: typeof route.view, href: string, label: string) => (
+  const tab = (view: typeof route.view, href: string, label: ReactNode) => (
     <a href={href} aria-current={route.view === view ? 'page' : undefined}>{label}</a>
   )
 
@@ -157,6 +160,7 @@ export function App({ store }: { store: Store }) {
           {tab('people', to.people(), t.people)}
           {tab('path', to.path(has(me)), t.connection)}
           {tab('stats', to.stats(), t.stats)}
+          {tab('game', to.game(), <><span className="wide">{t.game}</span><span className="short">{t.gameShort}</span></>)}
         </nav>
         <SearchButton />
         {!readOnly && <button className="primary add" onClick={() => setDraft({ withPerson: has(me) })} aria-label={t.add}><Icon name="add" /><span className="wide">{t.add}</span><span className="short">{t.addShort}</span></button>}
@@ -184,6 +188,8 @@ export function App({ store }: { store: Store }) {
         <main><PeopleView /></main>
       ) : route.view === 'stats' ? (
         <main><StatsView /></main>
+      ) : route.view === 'game' ? (
+        <main><GameView game={game} setGame={setGame} /></main>
       ) : route.view === 'history' && admin ? (
         <main><HistoryView admin={admin} /></main>
       ) : route.view === 'members' && admin ? (
