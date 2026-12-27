@@ -34,7 +34,7 @@ in `.env.example` set, it runs in **shared mode** on Supabase: [docs/SETUP-SHARE
 | `src/data/store.ts` | The interface between the app and its storage. `deviceStore.ts` and `supabaseStore.ts` implement it; `index.ts` picks one |
 | `src/ui/` | React. `App.tsx` loading and shell, `TreeView.tsx`, `PersonPanel.tsx`, `PeopleView.tsx`, `PathView.tsx`, `StatsView.tsx`, `GameView.tsx` "נחש את החברותא", `SearchButton.tsx`, `AddedBy.tsx` who added a row, `HistoryView.tsx`, `MembersView.tsx` and `SuggestionsView.tsx` (admins), `forms.tsx`, `Icon.tsx` the symbols on action buttons, `text.ts` every visible string |
 | `supabase/migrations/` | The whole backend: tables, constraints, permissions, history |
-| `tests/` | `postgres.ts` runs the real migrations in an in-process Postgres, for `database.test.ts`, `admin.test.ts`, `members.test.ts` and `corrections.test.ts` |
+| `tests/` | `postgres.ts` runs the real migrations in an in-process Postgres, for `database.test.ts`, `admin.test.ts`, `members.test.ts`, `corrections.test.ts` and others |
 | `.github/workflows/publish.yml` | Every push to `main`: tests, build, GitHub Pages |
 | `old-address/` | What the first address, on Netlify, serves: a redirect that keeps invite links working |
 
@@ -81,7 +81,8 @@ in `.env.example` set, it runs in **shared mode** on Supabase: [docs/SETUP-SHARE
     the last years are offered, never a rabbi, and always through a shared chavruta.
 19. **The game** (`game.ts`) asks only about confirmed chavrutas, and a wrong option is never someone he may have learned with, also not an unverified one.
     Rabbis and "me" are left out. It gets harder: the more machzorim between the two, the higher the level (owner's decision), and the wrong options hint less.
-    It never shows a machzor (owner's decision), so whoever shares his full name with another is left out too. The score is not kept anywhere: it lasts until the page is loaded again.
+    It never shows a machzor (owner's decision), so whoever shares his full name with another is left out too. Leaving the page starts it over, or one could look up the answer (owner's decision).
+    The longest streak of each day is kept in `game_streaks` (`0011_game.sql`), for a ranking by day, week from Sunday, month and ever, with names, for every member. The app counts the streak, so it can be cheated.
 20. **Migrations are never edited once run.** Add a new numbered file. Tests run all of them in order.
 
 ## Admin tools

@@ -1,14 +1,14 @@
-import { useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { PERIODS, type Period, type RankedStreak } from '../data/store'
 import { askQuestion, levelAfter, machzorimBetween, TOP_LEVEL, type Question } from '../domain/game'
 import type { Graph } from '../domain/graph'
 import { fullName } from '../domain/search'
 import { useApp } from './context'
 import { Icon } from './Icon'
 import { whenText } from './period'
-import { to } from './router'
 import { t } from './text'
 
-export interface Game {
+interface Game {
   question: Question | null
   /** Id of the option that was chosen. Null until then. */
   chosen: string | null
@@ -28,8 +28,43 @@ function next(game: Game | null, graph: Graph, me: string | null): Game {
   return { ...before, question, chosen: null, asked: question ? new Set(asked).add(question.pair) : asked }
 }
 
-export function GameView({ game, setGame }: { game: Game | null; setGame(game: Game): void }) {
-  const { graph, me } = useApp()
+function Ranking({ rows, failed }: { rows: RankedStreak[]; failed: boolean }) {
+  const { graph } = useApp()
+  const [period, setPeriod] = useState<Period>('day')
+  const shown = rows.filter((r) => r.period === period)
+  const nameOf = (r: RankedStreak) => { const p = r.personId ? graph.people.get(r.personId) : undefined; return p ? fullName(p) : r.name || t.unknownMember }
+  return (
+    <section className="stat">
+      <h3>{t.ranking}</h3>
+      <div className="periods" role="group" aria-label={t.ranking}>
+        {PERIODS.map((p) => <button key={p} type="button" aria-pressed={p === period} onClick={() => setPeriod(p)}>{t.periods[p]}</button>)}
+      </div>
+      {failed && <p role="alert">{t.streakNotSaved}</p>}
+      {!shown.length ? <p className="muted">{t.rankingEmpty}</p> : (
+        <ol className="ranking">
+          {shown.map((r, i) => (
+            <li key={i} className={r.mine ? 'mine' : undefined}>
+              <span className={r.place === 1 ? 'place best' : 'place'}>{r.place}</span>
+              <span className="whom">{nameOf(r)}{r.mine && ` (${t.rankingMe})`}</span>
+              <span className="amount">{t.gameStreak(r.streak)}</span>
+            </li>
+          ))}
+        </ol>
+      )}
+      <p className="muted">{t.rankingNote}</p>
+    </section>
+  )
+}
+
+/** The game is kept only here: leaving the page starts it over, or one could look up the answer in the tree (owner's decision). */
+export function GameView() {
+  const { graph, me, store } = useApp()
+  const [game, setGame] = useState<Game | null>(null)
+  /** Null when there is none here, or it did not load. The game is the same without it. */
+  const [ranking, setRanking] = useState<RankedStreak[] | null>(null)
+  const [notSaved, setNotSaved] = useState(false)
+  const loadRanking = useCallback(async () => setRanking((await store.ranking?.load().catch((e: unknown) => { console.error(e); return null })) ?? null), [store])
+  useEffect(() => void loadRanking(), [loadRanking])
   const heading = useRef<HTMLHeadingElement>(null)
   const forward = useRef<HTMLButtonElement>(null)
   const { question, chosen } = game ?? { question: null, chosen: null }
@@ -47,7 +82,10 @@ export function GameView({ game, setGame }: { game: Game | null; setGame(game: G
   const level = levelAfter(chosen === answer.id ? game.right - 1 : game.right)
   const choose = (id: string) => {
     const right = id === answer.id
-    setGame({ ...game, chosen: id, right: game.right + Number(right), answered: game.answered + 1, streak: right ? game.streak + 1 : 0 })
+    const streak = right ? game.streak + 1 : 0
+    setGame({ ...game, chosen: id, right: game.right + Number(right), answered: game.answered + 1, streak })
+    if (store.ranking && ranking && streak > (ranking.find((r) => r.period === 'day' && r.mine)?.streak ?? 0))
+      store.ranking.save(streak).then(() => { setNotSaved(false); return loadRanking() }, (e: unknown) => { console.error(e); setNotSaved(true) })
   }
   return (
     <section className="page game">
@@ -71,11 +109,11 @@ export function GameView({ game, setGame }: { game: Game | null; setGame(game: G
         {chosen && (
           <div className="actions">
             <button ref={forward} type="button" className="primary" onClick={() => { setGame(next(game, graph, me)); heading.current?.focus() }}>{t.gameNext}</button>
-            <a href={to.tree(of.id)}>{t.gameSee(fullName(of))}</a>
           </div>
         )}
       </div>
       <p className="muted">{t.gameNote}</p>
+      {ranking && <Ranking rows={ranking} failed={notSaved} />}
     </section>
   )
 }

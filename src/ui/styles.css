@@ -326,6 +326,12 @@ textarea { resize: vertical; }
 .choices .wrong { border: 2px solid var(--danger); color: var(--danger); }
 .choices .glyph { flex: none; margin: 0; }
 .riddle .actions { align-items: center; }
+.game .stat h3 { margin: 0; }
+.game .ranking { margin: 0; padding: 0; list-style: none; }
+.game .ranking .mine { margin-inline: -8px; padding-inline: 8px; border-radius: 8px; background: var(--hint); font-weight: 700; }
+.periods { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.periods button { padding-inline: 4px; }
+.periods [aria-pressed='true'] { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
 
 /* Between a phone and a wide screen: the header has to stay in one line */
 @media (max-width: 1060px) {

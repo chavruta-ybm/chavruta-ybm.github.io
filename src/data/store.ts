@@ -83,6 +83,30 @@ export interface Suggestion {
   at: string
 }
 
+export const PERIODS = ['day', 'week', 'month', 'all'] as const
+export type Period = (typeof PERIODS)[number]
+
+/** One line of the game's ranking: a member's longest streak of right answers in that period. */
+export interface RankedStreak {
+  period: Period
+  /** Those who are level share it. */
+  place: number
+  streak: number
+  /** Who they said they are in the tree. Then `name` is null. */
+  personId: string | null
+  /** From their Google account, if it has one. */
+  name: string | null
+  mine: boolean
+}
+
+/** Shared mode: the ranking of the game. */
+export interface Ranking {
+  /** In each period the first ones, and your own line when it is lower. In the order of the places. */
+  load(): Promise<RankedStreak[]>
+  /** Kept only when it is your longest today. */
+  save(streak: number): Promise<void>
+}
+
 /** What a report is about: the id of one of them. */
 export type ReportOn = { chavruta: string } | { person: string }
 
@@ -170,6 +194,7 @@ export interface Store {
   readOnly?(): Promise<boolean>
   /** Shared mode only. */
   activity?(): Promise<Activity>
+  readonly ranking?: Ranking
   /** Shared mode only: who added the rows that are there now. */
   contributors?(): Promise<Contributor[]>
   /** Shared mode only. Without it, everyone edits everything. */

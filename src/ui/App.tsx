@@ -11,7 +11,7 @@ import { Brand } from './Brand'
 import { AppContext, type AppState, type ChavrutaDraft } from './context'
 import { Dialog } from './Dialog'
 import { ChavrutaForm, MergeForm, PersonForm } from './forms'
-import { GameView, type Game } from './GameView'
+import { GameView } from './GameView'
 import { Gate } from './Gate'
 import { HistoryView } from './HistoryView'
 import { MembersView } from './MembersView'
@@ -63,8 +63,6 @@ export function App({ store }: { store: Store }) {
   const [failed, setFailed] = useState(false)
   /** On a phone: only the map, without the person's details below it. */
   const [folded, setFolded] = useState(false)
-  /** Kept here, so that a look at the tree in the middle does not start the game over. */
-  const [game, setGame] = useState<Game | null>(null)
   const [notice, setNotice] = useState('')
   const [question, setQuestion] = useState<{ text: string; yes: string; answer(yes: boolean): void } | null>(null)
   const [draft, setDraft] = useState<ChavrutaDraft | null>(null)
@@ -193,7 +191,7 @@ export function App({ store }: { store: Store }) {
       ) : route.view === 'stats' ? (
         <main><StatsView /></main>
       ) : route.view === 'game' ? (
-        <main><GameView game={game} setGame={setGame} /></main>
+        <main><GameView /></main>
       ) : route.view === 'history' && admin ? (
         <main><HistoryView admin={admin} /></main>
       ) : route.view === 'members' && admin ? (

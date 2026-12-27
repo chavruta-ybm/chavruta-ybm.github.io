@@ -151,3 +151,11 @@ test('a report is about a chavruta or a person, and comes with who sent it', asy
   expect(await store.reports.pending()).toEqual([
     { id: '1', on: { chavruta: 'c' }, note: 'a', by: 'u', email: 'a@example.com', at: '1' }, { id: '2', on: { person: 'p' }, note: 'b', by: 'gone', email: null, at: '2' }])
 })
+
+test('the ranking of the game', async () => {
+  const { store, calls } = storeWith(() => [{ period: 'day', place: 1, streak: 4, person_id: 'p1', name: null, mine: true }])
+  expect(await store.ranking.load()).toEqual([{ period: 'day', place: 1, streak: 4, personId: 'p1', name: null, mine: true }])
+  await store.ranking.save(5)
+  expect(calls.map((c) => c.url.pathname)).toEqual(['/rest/v1/rpc/game_ranking', '/rest/v1/rpc/save_streak'])
+  expect(JSON.parse(calls[1]!.body)).toEqual({ n: 5 })
+})

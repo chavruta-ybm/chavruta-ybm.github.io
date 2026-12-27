@@ -1,6 +1,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import type { Chavruta, Person, Seder, Snapshot } from '../domain/types'
-import { ConflictError, type Activity, type AdminTools, type Change, type Contributor, type Corrections, type Member, type Report, type Reports, type Session, type Store, type Suggestion } from './store'
+import { ConflictError, type Activity, type AdminTools, type Change, type Contributor, type Corrections, type Member, type Period, type Ranking, type Report, type Reports, type Session, type Store, type Suggestion } from './store'
 
 interface PersonRow {
   id: string
@@ -190,6 +190,14 @@ export class SupabaseStore implements Store {
       })).sort((a, b) => a.at.localeCompare(b.at))
     },
     dismiss: (id) => this.remove('suggestions', id),
+  }
+
+  readonly ranking: Ranking = {
+    load: async () => {
+      const rows = (await this.call('game_ranking')) as { period: Period; place: number; streak: number; person_id: string | null; name: string | null; mine: boolean }[]
+      return rows.map(({ person_id, ...r }) => ({ ...r, personId: person_id }))
+    },
+    save: async (streak) => void (await this.call('save_streak', { n: streak })),
   }
 
   readonly reports: Reports = {
