@@ -1,9 +1,16 @@
 import { orderedPair } from '../domain/graph'
+import type { Activity, Contributor } from './store'
 import { SEDARIM, type Chavruta, type Person, type Snapshot } from '../domain/types'
 
-export function toBackup(data: Snapshot): string {
+/** For the move to the portal (scripts/to-portal.mjs): who the accounts in `createdBy` are, and how much the site was used. Loading a file ignores it. */
+export interface BackupExtra {
+  contributors: Pick<Contributor, 'id' | 'personId'>[]
+  activity: Activity
+}
+
+export function toBackup(data: Snapshot, extra?: BackupExtra): string {
   // Row versions stay out: a restored row is meant to replace whatever is there.
-  return JSON.stringify({ format: 'chavruta-tree', version: 1, ...data }, (key, value) => (key === 'version' && typeof value === 'string' ? undefined : value), 2)
+  return JSON.stringify({ format: 'chavruta-tree', version: 1, ...data, ...extra }, (key, value) => (key === 'version' && typeof value === 'string' ? undefined : value), 2)
 }
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null

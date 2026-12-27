@@ -209,6 +209,9 @@ describe('backup', () => {
     const data = { people: [person('a', { version: 'v1' })], chavrutot: [] }
     expect(fromBackup(toBackup(data)).people[0]).toEqual(person('a'))
     expect(toBackup(data)).not.toContain('v1')
+    const extra = { contributors: [{ id: 'u', personId: 'a' }], activity: { members: 1, contributors: 1, loaded: 0, confirmed: 0, days: [] } }
+    expect(JSON.parse(toBackup(data, extra))).toMatchObject(extra)
+    expect(fromBackup(toBackup(data, extra))).toEqual(fromBackup(toBackup(data)))
   })
   test('a backup from before seder existed still loads', () => {
     const data = sampleData()

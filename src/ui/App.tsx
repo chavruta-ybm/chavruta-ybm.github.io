@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { readFile, toBackup } from '../data/backup'
+import { readFile, toBackup, type BackupExtra } from '../data/backup'
 import { enter, takeInvite } from '../data/invite'
 import { sampleData } from '../data/sample'
 import { ConflictError, isReadOnlyError, type Contributor, type Report, type Session, type Store, type Suggestion } from '../data/store'
@@ -248,8 +248,16 @@ function Menu({ app }: { app: AppState }) {
     action()
   }
 
-  function exportFile() {
-    const url = URL.createObjectURL(new Blob([toBackup(data)], { type: 'application/json' }))
+  async function exportFile() {
+    let extra: BackupExtra | undefined
+    try {
+      // Names of Google accounts stay out of the file.
+      if (app.admin && store.contributors && store.activity)
+        extra = { contributors: (await store.contributors()).map(({ id, personId }) => ({ id, personId })), activity: await store.activity() }
+    } catch (e) {
+      console.error(e) // the backup itself matters more
+    }
+    const url = URL.createObjectURL(new Blob([toBackup(data, extra)], { type: 'application/json' }))
     const link = Object.assign(document.createElement('a'), { href: url, download: 'chavruta-tree.json' })
     link.click()
     URL.revokeObjectURL(url)
@@ -306,7 +314,7 @@ function Menu({ app }: { app: AppState }) {
         <button onClick={run(() => go(to.math()))}><Icon name="math" />{t.math.title}</button>
         {store.kind === 'demo' ? <p>{t.demoMenu}</p> : (
           <>
-            <button onClick={run(exportFile)}><Icon name="download" />{t.export}</button>
+            <button onClick={run(() => void exportFile())}><Icon name="download" />{t.export}</button>
             {(store.kind === 'device' || app.admin) && !app.readOnly && <button onClick={run(() => file.current!.click())}><Icon name="upload" />{t.import}</button>}
             {app.admin && store.corrections && <button onClick={run(() => go(to.suggestions()))}><Icon name="edit" />{waiting ? t.suggestionsN(waiting) : t.suggestions}</button>}
             {app.admin && <button onClick={run(() => go(to.history()))}><Icon name="history" />{app.news ? t.historyNew(app.news) : t.history}</button>}

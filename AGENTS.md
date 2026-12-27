@@ -123,7 +123,7 @@ them in `private/`, which git ignores.
 
 ## Moving the data to the yeshiva's student portal
 
-`scripts/to-portal.mjs` turns a backup file into the list that the portal takes in once. Its output holds real names: only for a pull request in the
+`scripts/to-portal.mjs` turns a backup file into the list that the portal takes in once. The backup must be saved by an admin: only then it also says who the accounts in `createdBy` are (no emails or Google names) and how much the site was used. Its output holds real names: only for a pull request in the
 portal's private repository. A person is recognised there by name and machzor, so before the last backup look for people entered twice and for missing machzorim.
 
 ## Joining
