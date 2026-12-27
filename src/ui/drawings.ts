@@ -1,6 +1,7 @@
 // One small graph for all the drawings about mathematics, each with other things marked in it: a triangle, a link that holds
-// two parts, a ring of four, one with a single link, and a pair apart.
-export const AT = { a: [22, 22], b: [22, 98], c: [72, 60], d: [128, 60], e: [178, 22], f: [178, 98], g: [228, 60], h: [280, 60], i: [240, 112], j: [285, 112] } as const
+// two parts, a ring of four, one with a single link, and a pair apart. Ten people of the tree who are linked just so are drawn in it,
+// if there are such. There is room for a name: above the dots of the first row, and below the others.
+export const AT = { a: [32, 42], b: [32, 146], c: [84, 94], d: [148, 94], e: [201, 42], f: [201, 146], g: [254, 94], h: [314, 94], i: [214, 204], j: [292, 204] } as const
 export type Dot = keyof typeof AT
 export const LINKS = ['ab', 'bc', 'ac', 'cd', 'de', 'df', 'eg', 'fg', 'gh', 'ij']
 export const DOTS = Object.keys(AT) as Dot[]
@@ -16,7 +17,11 @@ export interface Marks {
   says?: string | string[]
   /** 1, 2 or 3 for each dot, 0 for none yet. */
   colors?: string
+  /** Which people of the tree to draw, when it is not true of any ten. */
+  of?: Sample
 }
+/** `machzor`: a, b and c are of one machzor and d of another. `sedarim`: i and j learned in more than one. `older`: along the marked way, each is older than the next. */
+export type Sample = 'any' | 'machzor' | 'sedarim' | 'older' | 'none'
 /** A row of cards instead of the graph. `on`: the places that are marked. */
 export interface Cards { cards: string[]; on?: number[] }
 
@@ -69,12 +74,12 @@ export const STEPS = {
     { gold: 'cd', says: '  11' },
   ],
   chain: [
-    { arrows: true, links: LINKS },
-    { arrows: true, links: LINKS, gold: 'hj', says: '       1 1' },
-    { arrows: true, links: LINKS, gold: 'gi', dots: 'hj', says: '      2121' },
-    { arrows: true, links: LINKS, gold: 'def', dots: 'ghij', says: '   4332121' },
-    { arrows: true, links: LINKS, gold: 'abc', dots: 'defghij', says: '7654332121' },
-    { arrows: true, links: ['ab', 'bc', 'cd', 'de', 'eg', 'gh'], dots: 'abcdegh', says: '7654332121' },
+    { of: 'none', arrows: true, links: LINKS },
+    { of: 'none', arrows: true, links: LINKS, gold: 'hj', says: '       1 1' },
+    { of: 'none', arrows: true, links: LINKS, gold: 'gi', dots: 'hj', says: '      2121' },
+    { of: 'none', arrows: true, links: LINKS, gold: 'def', dots: 'ghij', says: '   4332121' },
+    { of: 'none', arrows: true, links: LINKS, gold: 'abc', dots: 'defghij', says: '7654332121' },
+    { of: 'none', arrows: true, links: ['ab', 'bc', 'cd', 'de', 'eg', 'gh'], dots: 'abcdegh', says: '7654332121' },
   ],
   matching: [
     { dots: 'cdfgij', links: ['cd', 'fg', 'ij'] },

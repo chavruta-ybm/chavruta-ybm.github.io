@@ -3,7 +3,7 @@ import { zoom, zoomIdentity, zoomTransform, type ZoomBehavior } from 'd3-zoom'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { buildGraph, neighborsOf, treeFrom } from '../domain/graph'
 import { currentHebrewYear, hebrewYear, formatYears } from '../domain/hebrew'
-import { layoutTree, NODE_H, NODE_W, type Point } from '../domain/layout'
+import { layoutTree, NODE_H, NODE_W, type Layout, type Point } from '../domain/layout'
 import { kinOf } from '../domain/kinship'
 import { fullName } from '../domain/search'
 import { useApp } from './context'
@@ -27,7 +27,13 @@ export function TreeView({ rootId }: { rootId: string }) {
   const tree = useMemo(() => treeFrom(graph, rootId, depth), [graph, rootId, depth])
   // By all the years also when one is chosen, as in the panel and in "מה הקשר?".
   const kin = useMemo(() => kinOf(allYears, rootId, isNamed), [allYears, rootId])
-  const layout = useMemo(() => layoutTree(tree), [tree])
+  // The same one when everybody stays in place, so that a change elsewhere does not move the map.
+  const placed = useRef<Layout>(null)
+  const layout = useMemo(() => {
+    const next = layoutTree(tree)
+    const same = placed.current && JSON.stringify([...next.positions]) === JSON.stringify([...placed.current.positions]) && String(next.rings) === String(placed.current.rings)
+    return same ? placed.current! : (placed.current = next)
+  }, [tree])
   const positions = useGlide(layout.positions, tree.nodes)
 
   const years = useMemo(() => {
@@ -71,7 +77,13 @@ export function TreeView({ rootId }: { rootId: string }) {
   }
   const latestFit = useRef(fit)
   latestFit.current = fit
-  useLayoutEffect(() => latestFit.current(READABLE), [layout])
+  const shownOf = useRef('')
+  useLayoutEffect(() => {
+    // Somebody else added someone meanwhile: whoever moved the map is left where they are.
+    const of = `${rootId} ${depth} ${year}`
+    if (of !== shownOf.current || fitted.current) latestFit.current(READABLE)
+    shownOf.current = of
+  }, [layout, rootId, depth, year])
   useEffect(() => {
     const el = viewport.current!
     let { clientWidth: w, clientHeight: h } = el
@@ -190,6 +202,6 @@ function useGlide(target: Map<string, Point>, nodes: Map<string, { parent: strin
     }
     frame = requestAnimationFrame(step)
     return () => cancelAnimationFrame(frame)
-  }, [target, nodes])
+  }, [target]) // the nodes are of the same moment
   return shown
 }

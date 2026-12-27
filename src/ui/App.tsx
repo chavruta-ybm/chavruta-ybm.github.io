@@ -4,7 +4,7 @@ import { enter, takeInvite } from '../data/invite'
 import { sampleData } from '../data/sample'
 import { ConflictError, isReadOnlyError, type Contributor, type Report, type Session, type Store, type Suggestion } from '../data/store'
 import { onlyNew } from '../domain/additions'
-import { buildGraph, mostConnected } from '../domain/graph'
+import { buildGraph, mostConnected, keepSame } from '../domain/graph'
 import { fullName } from '../domain/search'
 import type { Person, Snapshot } from '../domain/types'
 import { Brand } from './Brand'
@@ -31,6 +31,7 @@ import { t } from './text'
 
 /** Kept instead of a person's id by whoever would rather not say who they are. */
 const SKIPPED = '-'
+const CHECK_EVERY = 60_000
 
 export function App({ store }: { store: Store }) {
   const [me, setMe] = usePreference('me')
@@ -55,7 +56,12 @@ export function App({ store }: { store: Store }) {
   const [editing, setEditing] = useState<Person | null>(null)
   const [merging, setMerging] = useState<Person | null>(null)
 
+  /** How many loads and saves are under way, and which load was the last to begin: an earlier one that ends later is older. */
+  const busy = useRef(0)
+  const lastLoad = useRef(0)
   const refresh = useCallback(async () => {
+    const turn = ++lastLoad.current
+    busy.current++
     try {
       const s = await enter(store)
       if (s.status === 'ready') {
@@ -68,11 +74,12 @@ export function App({ store }: { store: Store }) {
           store.readOnly?.().catch((e: unknown) => { console.error(e); return false }) ?? false,
           store.reports?.pending().catch((e: unknown) => { console.error(e); return null }) ?? null,
         ])
+        if (turn !== lastLoad.current) return
         setReports(reported)
         setReadOnly(closed)
         setContributors(added)
         setOthersChanges(changes.map((c) => c.id))
-        setData(loaded)
+        setData((before) => keepSame(before, loaded))
         setSuggestions(waiting)
       }
       setSession(s)
@@ -80,6 +87,8 @@ export function App({ store }: { store: Store }) {
     } catch (e) {
       console.error(e)
       setFailed(true)
+    } finally {
+      busy.current--
     }
   }, [store])
 
@@ -96,10 +105,22 @@ export function App({ store }: { store: Store }) {
     }
   }, [refresh])
 
+  // While the app is open: what others change shows up within a minute. Nothing is loaded when nothing changed.
+  useEffect(() => {
+    if (!data || !store.changedSince) return
+    const timer = setInterval(async () => {
+      if (document.visibilityState !== 'visible' || busy.current) return
+      const changed = await store.changedSince!(data).catch(() => false) // offline for a moment: the next time will tell
+      if (changed && !busy.current) void refresh()
+    }, CHECK_EVERY)
+    return () => clearInterval(timer)
+  }, [data, store, refresh])
+
   useEffect(() => { if (route.view === 'game' && !seenGame) setSeenGame('yes') }, [route.view, seenGame, setSeenGame])
 
   const change = useCallback(async (action: () => Promise<void>, failure?: string) => {
     setNotice('') // about an earlier try
+    busy.current++
     try {
       await action()
     } catch (e) {
@@ -107,6 +128,8 @@ export function App({ store }: { store: Store }) {
       if (failure && !isReadOnlyError(e)) setNotice(failure)
       if (e instanceof ConflictError || isReadOnlyError(e)) await refresh() // so that opening it again shows the new version
       return false
+    } finally {
+      busy.current--
     }
     await refresh()
     return true

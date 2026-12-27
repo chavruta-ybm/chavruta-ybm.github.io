@@ -316,7 +316,7 @@ textarea { resize: vertical; }
 
 /* Mathematics */
 .idea { align-content: start; }
-.drawing { width: 100%; max-width: 306px; height: auto; margin-inline: auto; direction: ltr; }
+.drawing { width: calc(100% + 24px); max-width: 370px; height: auto; margin-inline: -12px; justify-self: center; direction: ltr; }
 .drawing line { stroke: var(--line); stroke-width: 2; }
 .drawing line.on { stroke: var(--teal); stroke-width: 4; }
 .drawing marker path { fill: var(--ink); }
@@ -342,7 +342,9 @@ textarea { resize: vertical; }
 .signs dd { margin: 0; padding-inline-start: 10px; }
 .part { display: grid; gap: 16px; }
 .part-title { display: flex; align-items: end; justify-content: space-between; gap: 12px; }
-.drawing .long { font-size: 8px; }
+.drawing .long { font-size: 9px; }
+.drawing .name, .drawing .on .name, .drawing .gold .name { fill: var(--ink); font-size: 12px; font-weight: 600; direction: rtl; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
+.drawing .name.long { font-size: 10px; }
 .how { margin: 0; list-style: decimal; padding-inline-start: 22px; }
 .how li + li { margin-top: 4px; }
 .steps { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; }

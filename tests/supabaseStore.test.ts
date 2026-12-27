@@ -31,6 +31,25 @@ test('loads past the 1000-row page limit and maps the columns', async () => {
   expect(data.chavrutot).toEqual([{ id: 'c', personA: 'p0', personB: 'p1', fromYear: 5784, toYear: 5785, seder: 'noon', sameShiur: true, topic: 'x', unverified: true, createdBy: null, version: 'v2' }])
 })
 
+test('whether anybody changed the tree since it was loaded', async () => {
+  const answer = (people: [number, string], chavrutot: [number, string]) => vi.stubGlobal('fetch', async (input: RequestInfo | URL) => {
+    const [n, last] = String(input).includes('/people') ? people : chavrutot
+    return new Response(JSON.stringify(n ? [{ updated_at: last }] : []), { status: 200, headers: { 'content-type': 'application/json', 'content-range': n ? `0-0/${n}` : '*/0' } })
+  })
+  const { store } = storeWith(() => [])
+  const person = (version: string) => ({ id: version, firstName: 'f', lastName: '', isRabbi: false, machzor: null, createdBy: null, version })
+  const loaded = { people: [person('2026-12-25T08:00:00.12+00:00'), person('2026-12-25T08:00:00+00:00')], chavrutot: [] }
+  const last = '2026-12-25T08:00:00.12+00:00'
+  answer([2, last], [0, ''])
+  expect(await store.changedSince(loaded)).toBe(false)
+  answer([1, last], [0, '']) // deleted
+  expect(await store.changedSince(loaded)).toBe(true)
+  answer([2, '2026-12-25T08:00:00.123+00:00'], [0, '']) // changed
+  expect(await store.changedSince(loaded)).toBe(true)
+  answer([2, last], [1, last]) // added
+  expect(await store.changedSince(loaded)).toBe(true)
+})
+
 test('writes people before chavrutas', async () => {
   const { store, calls } = storeWith(() => [])
   await store.save({

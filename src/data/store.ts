@@ -183,6 +183,8 @@ export interface Store {
   join(code: string): Promise<boolean>
 
   load(): Promise<Snapshot>
+  /** Shared mode only: whether anybody changed the tree since this was loaded. Quick, so that it can be asked often. */
+  changedSince?(loaded: Snapshot): Promise<boolean>
   /**
    * Inserts or updates by id. People are written before chavrutas, so new people may be referenced.
    * Rows with a `version` are only updated if nobody changed them since; the others always are.

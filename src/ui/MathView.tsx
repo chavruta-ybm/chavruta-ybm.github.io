@@ -1,36 +1,65 @@
-import { Fragment, useEffect, useId, useMemo, useState, type ReactNode } from 'react'
+import { createContext, Fragment, useContext, useEffect, useId, useMemo, useState, type ReactNode } from 'react'
 import { largestCliques } from '../domain/cliques'
 import { generations } from '../domain/generations'
-import { buildGraph, shortestPath } from '../domain/graph'
+import { buildGraph, shortestPath, type Graph } from '../domain/graph'
+import { gematria } from '../domain/hebrew'
+import { relation } from '../domain/kinship'
 import { networkOf } from '../domain/network'
+import { sampleOf } from '../domain/sample'
 import { fullName } from '../domain/search'
 import { statistics } from '../domain/statistics'
 import { theoryOf } from '../domain/theory'
 import type { Person } from '../domain/types'
 import { useApp } from './context'
-import { AT, DOTS, LINKS, STEPS, type Algorithm, type Cards, type Dot, type Marks } from './drawings'
+import { AT, DOTS, LINKS, STEPS, type Algorithm, type Cards, type Dot, type Marks, type Sample } from './drawings'
 import { choose, Formula, frac, mean, over, row, sub, sup, type Part } from './formula'
 import { Icon } from './Icon'
 import { to } from './router'
 import { Columns } from './StatsView'
 import { t } from './text'
 
-/** Everything it shows is said in words beside it. */
-function Drawing({ dots = '', gold = '', links = [], arrows, says, colors }: Marks) {
+type Drawn = Map<string, Person> | null
+/** Who is drawn at the dots. */
+const Samples = createContext<Record<Sample, Drawn>>({ any: null, machzor: null, sedarim: null, older: null, none: null })
+
+const WAY = ['ac', 'cd', 'de', 'eg', 'gh']
+const machzorKnown = (a: Person, b: Person) => a.machzor !== null && b.machzor !== null
+const samplesOf = (graph: Graph, me: string | null): Record<Sample, Drawn> => ({
+  any: sampleOf(graph, DOTS, LINKS, me),
+  machzor: sampleOf(graph, DOTS, LINKS, me, (link, a, b) => machzorKnown(a, b) && (link === 'cd' ? a.machzor !== b.machzor : !['ab', 'bc', 'ac'].includes(link) || a.machzor === b.machzor)),
+  sedarim: sampleOf(graph, DOTS, LINKS, me, (link, _a, _b, periods) => link !== 'ij' || new Set(periods.flatMap((c) => c.seder ?? [])).size > 1),
+  older: sampleOf(graph, DOTS, LINKS, me, (link, a, b, periods) => !WAY.includes(link) || (!a.isRabbi && !b.isRabbi && relation(a, b, periods) === 'younger')),
+  none: null,
+})
+
+/** Each one's machzor, with the links inside a machzor marked. */
+function machzorMarks(people: Drawn): Marks {
+  const machzor = (dot: string) => people?.get(dot)!.machzor ?? (dot < 'd' ? 1 : dot < 'i' ? 2 : 3)
+  return { of: 'machzor', says: DOTS.map((dot) => gematria(machzor(dot))), links: LINKS.filter(([a, b]) => machzor(a!) === machzor(b!)) }
+}
+
+function Drawing({ dots = '', gold = '', links = [], arrows, says, colors, of = 'any' }: Marks) {
   const arrow = useId()
+  const people = useContext(Samples)[of]
   const line = (key: string) => {
     const [[x1, y1], [x2, y2]] = [AT[key[0] as Dot], AT[key[1] as Dot]]
     return { x1, y1, x2, y2 }
   }
+  const high = (dot: Dot) => AT[dot][1] === AT.a[1]
+  const name = (text: string, dot: Dot, down: number) => (
+    <text className={text.length > 9 ? 'name long' : 'name'} x={AT[dot][0]} y={AT[dot][1] + down}>{text}</text>
+  )
   return (
-    <svg className="drawing" viewBox="0 0 306 126" aria-hidden="true">
+    <svg className="drawing" viewBox="0 0 346 242" {...(people ? { role: 'img', 'aria-label': t.math.drawn([...people.values()].map(fullName)) } : { 'aria-hidden': true })}>
       {arrows && <marker id={arrow} viewBox="0 0 10 10" refX="21" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" /></marker>}
       {LINKS.map((key) => <line key={key} {...line(key)} />)}
       {links.map((key) => <line key={key} className="on" {...line(key)} markerEnd={arrows ? `url(#${arrow})` : undefined} />)}
       {DOTS.map((dot, i) => (
         <g key={dot} className={colors ? `color${colors[i]}` : gold.includes(dot) ? 'gold' : dots.includes(dot) ? 'on' : undefined}>
           <circle cx={AT[dot][0]} cy={AT[dot][1]} r="11" />
-          {says && <text x={AT[dot][0]} y={AT[dot][1]} className={(says[i]?.length ?? 0) > 3 ? 'long' : undefined}>{says[i]}</text>}
+          {says && <text x={AT[dot][0]} y={AT[dot][1]} className={(says[i]?.length ?? 0) > 3 || says[i]?.includes('״') ? 'long' : undefined}>{says[i]}</text>}
+          {people && name(people.get(dot)!.firstName, dot, high(dot) ? -31 : 20)}
+          {people && name(people.get(dot)!.lastName, dot, high(dot) ? -19 : 32)}
         </g>
       ))}
     </svg>
@@ -122,6 +151,12 @@ export function MathView({ at }: { at: string | null }) {
     const theory = theoryOf(graph)
     return theory && { graph, theory, web: statistics(counted).web, cliques: largestCliques(graph), dynasty: generations(graph).dynasty, network: networkOf(graph, me)! }
   }, [data, withUnverified, me])
+  // Not again when somebody else adds a chavruta, or the people would change while one looks at them.
+  const [drawnFrom, setDrawnFrom] = useState({ graph: found?.graph, me, withUnverified })
+  if (drawnFrom.me !== me || drawnFrom.withUnverified !== withUnverified || !drawnFrom.graph) {
+    if (found) setDrawnFrom({ graph: found.graph, me, withUnverified })
+  }
+  const samples = useMemo(() => (drawnFrom.graph ? samplesOf(drawnFrom.graph, drawnFrom.me) : null), [drawnFrom])
   useEffect(() => { if (at) show(at) }, [at])
   const m = t.math
 
@@ -186,9 +221,9 @@ export function MathView({ at }: { at: string | null }) {
       ] },
       { title: m.whom, ideas: [
         ...idea('paradox', <Idea of="paradox" marks={{ gold: 'h', dots: 'g', says: degrees }} formula={[row(frac(1, '|V|'), over('Σ', 'v ∈ V'), frac(1, 'deg(v)'), over('Σ', 'u ∈ N(v)'), 'deg(u) ≥ ', mean('k')), `${round.format(g.paradox.theirs)} ≥ ${round.format(g.paradox.own)}`]} here={m.paradox(g.paradox.own, g.paradox.theirs, g.paradox.share)} />),
-        ...idea('alike', g.alike && <Idea of="alike" marks={{ colors: '1112222233' }} formula={[row('Q = P − ', over('Σ', 'm'), sup(sub('a', 'm'), 2)), row(`${round.format(g.alike.share)} − ${round.format(g.alike.random)}`, about(g.alike.share - g.alike.random))]} here={m.alike(g.alike.share, g.alike.random)} />),
+        ...idea('alike', g.alike && <Idea of="alike" marks={machzorMarks(samples?.machzor ?? null)} formula={[row('Q = P − ', over('Σ', 'm'), sup(sub('a', 'm'), 2)), row(`${round.format(g.alike.share)} − ${round.format(g.alike.random)}`, about(g.alike.share - g.alike.random))]} here={m.alike(g.alike.share, g.alike.random)} />),
         ...idea('matching', <Idea of="matching" marks={{ dots: 'abcdghij', links: ['ab', 'cd', 'gh', 'ij'] }} formula={['M ⊆ E', "∀ e ≠ e' ∈ M : e ∩ e' = ∅", `ν(G) = max |M| = ${g.matching.pairs}`]} here={m.matching(g.matching.pairs, n)}><Names>{g.matching.example.map(pairLink)}</Names></Idea>),
-        ...idea('directed', dynasty.length > 1 && <Idea of="directed" marks={{ dots: 'acdegh', links: ['ac', 'cd', 'de', 'eg', 'gh'], arrows: true }} formula={[row('L(v) = 1 + ', over('max', 'v → u'), 'L(u)'), row(over('max', 'v'), `L(v) = ${dynasty.length}`)]} here={m.directed(dynasty.length)}><Chain people={dynasty} /></Idea>),
+        ...idea('directed', dynasty.length > 1 && <Idea of="directed" marks={{ dots: 'acdegh', links: ['ac', 'cd', 'de', 'eg', 'gh'], arrows: true, of: 'older' }} formula={[row('L(v) = 1 + ', over('max', 'v → u'), 'L(u)'), row(over('max', 'v'), `L(v) = ${dynasty.length}`)]} here={m.directed(dynasty.length)}><Chain people={dynasty} /></Idea>),
       ] },
       { title: m.sna, ideas: [
         ...idea('ego', <Idea of="ego" marks={{ gold: 'c', dots: 'abd', links: ['ac', 'bc', 'cd', 'ab'] }} formula={['V = {v} ∪ N(v)', ...(w.ego.n > 1 ? [row('D = ', frac(sub('t', 'v'), choose('deg(v)', 2)), ' = ', frac(w.ego.ties, whole.format(w.ego.n * (w.ego.n - 1) / 2)), about(w.ego.ties / (w.ego.n * (w.ego.n - 1) / 2)))] : [])]} here={m.ego(w.ego.n, w.ego.ties)}><Names>{[personLink(w.ego.of)]}</Names></Idea>),
@@ -197,7 +232,7 @@ export function MathView({ at }: { at: string | null }) {
         ...idea('central', w.central !== null && <Idea of="central" marks={{ gold: 'cdg', says: degrees }} formula={[row('C = ', frac(row(over('Σ', 'v ∈ V'), '(Δ(G) − deg(v))'), '(|V| − 1)(|V| − 2)'), about(w.central))]} here={m.central(w.central)} />),
         ...idea('broker', <Idea of="broker" marks={{ gold: 'd', dots: 'cef', links: ['cd', 'de', 'df'] }} formula={[row('S(v) = deg(v) − ', frac(row('2', sub('t', 'v')), 'deg(v)')), row(over('max', 'v'), `S(v)`, about(w.broker.size))]} here={m.broker(w.broker.n, w.broker.size)}><Names>{[personLink(w.broker.of)]}</Names></Idea>),
         ...idea('weak', w.ties && <Idea of="weak" marks={{ gold: 'cd', dots: 'ab', links: ['ab', 'bc', 'ac'] }} formula={[row('O(u, v) = ', frac('|N(u) ∩ N(v)|', '|N(u) ∪ N(v)| − 2')), row(sub(mean('O'), 1), about(w.ties.weak.overlap)), row(sub(mean('O'), '2+'), about(w.ties.strong.overlap))]} here={m.weak(w.ties.weak.overlap, w.ties.strong.overlap)} />),
-        ...idea('multiplex', w.multiplex.of > 0 && <Idea of="multiplex" marks={{ gold: 'ab', links: ['ab'] }} formula={[row('s(u, v) = |{i : {u, v} ∈ ', sub('E', 'i'), '}|'), row(frac('|{{u, v} : s(u, v) > 1}|', '|E|'), ' = ', frac(w.multiplex.n, whole.format(w.multiplex.of)), about(w.multiplex.n / w.multiplex.of))]} here={m.multiplex(w.multiplex.n, w.multiplex.of)} />),
+        ...idea('multiplex', w.multiplex.of > 0 && <Idea of="multiplex" marks={{ gold: 'ij', links: ['ij'], of: 'sedarim' }} formula={[row('s(u, v) = |{i : {u, v} ∈ ', sub('E', 'i'), '}|'), row(frac('|{{u, v} : s(u, v) > 1}|', '|E|'), ' = ', frac(w.multiplex.n, whole.format(w.multiplex.of)), about(w.multiplex.n / w.multiplex.of))]} here={m.multiplex(w.multiplex.n, w.multiplex.of)} />),
         ...idea('communities', <Idea of="communities" marks={{ colors: '1112222233' }} formula={[row('Q = ', over('Σ', 'c'), '(', frac(sub('E', 'c'), '|E|'), ' − ', sup(row('(', frac(sub('k', 'c'), '2|E|'), ')'), 2), ')'), row('Q', about(w.communities.modularity))]} here={m.communities(w.communities.sizes.length, w.communities.sizes[0]!)} />),
         ...idea('assortative', w.assortative !== null && <Idea of="assortative" marks={{ gold: 'cdg', links: ['cd'], says: degrees }} formula={[row('r = ', sub('corr', '{u, v} ∈ E'), '(deg(u), deg(v))'), '−1 ≤ r ≤ 1', row('r', about(w.assortative))]} here={m.assortative(w.assortative)} />),
         ...idea('twins', w.twins && <Idea of="twins" marks={{ gold: 'ef', dots: 'dg', links: ['de', 'df', 'eg', 'fg'] }} formula={[row('J(u, v) = ', frac('|N(u) ∩ N(v)|', '|N(u) ∪ N(v)|')), row(over('max', 'u, v'), 'J(u, v) = ', frac(w.twins.shared, w.twins.all))]} here={m.twins(w.twins.shared, w.twins.all)}><Names>{[pairLink(w.twins.of)]}</Names></Idea>),
@@ -230,8 +265,9 @@ export function MathView({ at }: { at: string | null }) {
       {unverified > 0 && (
         <label className="check"><input type="checkbox" checked={withUnverified} onChange={(e) => setWithUnverified(e.target.checked)} /> {t.countUnverified(unverified)}</label>
       )}
-      {!all.length ? <p>{m.none}</p> : (
-        <>
+      {!all.length || !samples ? <p>{m.none}</p> : (
+        <Samples value={samples}>
+          {samples.any && <p>{m.realPeople}</p>}
           <nav className="stat contents" id={CONTENTS} aria-labelledby="contents-title">
             <h3 id="contents-title" tabIndex={-1}>{m.contents}</h3>
             <div>
@@ -255,7 +291,7 @@ export function MathView({ at }: { at: string | null }) {
               <div className="stats">{ideas.map(([id, node]) => <Fragment key={id}>{node}</Fragment>)}</div>
             </section>
           ))}
-        </>
+        </Samples>
       )}
       <p className="muted">{t.statsNote}</p>
     </section>

@@ -49,6 +49,18 @@ export function degree(graph: Graph, id: string): number {
   return graph.adjacency.get(id)?.size ?? 0
 }
 
+/** What was loaded, with the rows that did not change kept as they were, so that only what changed is drawn again. */
+export function keepSame(before: Snapshot | null, loaded: Snapshot): Snapshot {
+  if (!before) return loaded
+  const keep = <T extends { id: string }>(old: T[], rows: T[]): T[] => {
+    const known = new Map(old.map((r) => [r.id, r]))
+    const kept = rows.map((r) => { const o = known.get(r.id); return o && JSON.stringify(o) === JSON.stringify(r) ? o : r })
+    return kept.length === old.length && kept.every((r, i) => r === old[i]) ? old : kept
+  }
+  const [people, chavrutot] = [keep(before.people, loaded.people), keep(before.chavrutot, loaded.chavrutot)]
+  return people === before.people && chavrutot === before.chavrutot ? before : { people, chavrutot }
+}
+
 /** A sensible first person to show: whoever has the most chavrutas. */
 export function mostConnected(graph: Graph): string | null {
   let best: string | null = null

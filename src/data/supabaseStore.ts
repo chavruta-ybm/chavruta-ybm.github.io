@@ -141,6 +141,16 @@ export class SupabaseStore implements Store {
     return { people: people.map(toPerson), chavrutot: chavrutot.map(toChavruta) }
   }
 
+  async changedSince({ people, chavrutot }: Snapshot): Promise<boolean> {
+    const newer = async (table: string, rows: { version?: string }[]) => {
+      const { data, count, error } = await this.db.from(table).select('updated_at', { count: 'exact' }).order('updated_at', { ascending: false }).limit(1)
+      if (error) throw error
+      const last = rows.reduce((max, r) => (r.version! > max ? r.version! : max), '')
+      return count !== rows.length || (data[0]?.updated_at ?? '') !== last // the number tells of what was deleted
+    }
+    return (await Promise.all([newer('people', people), newer('chavrutot', chavrutot)])).includes(true)
+  }
+
   async save({ people = [], chavrutot = [] }: Partial<Snapshot>) {
     await this.write('people', people, fromPerson)
     await this.write('chavrutot', chavrutot, fromChavruta)
