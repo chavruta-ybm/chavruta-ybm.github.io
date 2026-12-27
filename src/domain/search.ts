@@ -8,7 +8,7 @@ export function fullName(p: Person): string {
 export function normalize(text: string): string {
   return text
     .normalize('NFD')
-    .replace(/[\u0300-\u036f\u0591-\u05c7]/g, '')
+    .replace(/[\u0300-\u036f\u0591-\u05bd\u05bf-\u05c7]/g, '')
     .replace(/["'`׳״’]/g, '')
     .replace(/[\s־-]+/g, ' ')
     .trim()

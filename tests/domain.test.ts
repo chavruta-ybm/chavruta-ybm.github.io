@@ -180,6 +180,7 @@ describe('names', () => {
   test('search', () => {
     for (const q of ['יונ', 'בן דוד', ' דוד  יונתן ', 'הרב יונתן', 'יוֹנָתָן']) expect(matchesName(p, q)).toBe(true)
     expect(matchesName(p, 'נתן')).toBe(false)
+    expect(matchesName(person('2', { firstName: 'אורי', lastName: 'בן־דוד' }), 'בן דוד')).toBe(true) // the Hebrew hyphen
   })
   test('a name that is spelled in another way is found too, after those that are as typed', () => {
     const people = [['יהודה', 'אייזנברג'], ['יהודה', 'איזנשטיין'], ['דן', 'כהן'], ['דניאל', 'כהנא'], ['רן', 'כהן'], ['נתנאל', 'ירדני']].map(([firstName, lastName], i) => person(`${i}`, { firstName, lastName }))
