@@ -175,7 +175,7 @@ table and the admin functions refuse access.
 
 **Moved to the yeshiva's student portal on 27 December 2026.** The data was handed over that day, and this site is viewing only.
 In shared mode a banner (`MovedBanner` in `Moved.tsx`) is above the site, also before signing in, with a link to the tree in the portal; the site itself opens as always
-(owner's decision: not a page in its place). From it opens a page with three drawings of how to get there, since the portal's sign-in does not lead back to the page that
+(owner's decision: not a page in its place). An × hides the banner until the site is opened again. From it opens a page with three drawings of how to get there, since the portal's sign-in does not lead back to the page that
 was asked for. When viewing only is turned off, the banner is only before signing in: if the data is ever to be edited here again, take it out there too.
 
 Known limits:

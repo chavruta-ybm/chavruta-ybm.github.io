@@ -112,9 +112,10 @@ main { flex: 1; min-height: 0; overflow: auto; }
 .welcome form { display: grid; gap: 12px; width: min(340px, 100%); }
 
 /* The tree moved to the portal: a line above the site, with the way there. */
-.moved-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 12px; padding: 8px 20px; background: var(--hint); }
+.moved-banner { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 12px; padding: 8px 52px; background: var(--hint); }
 .moved-banner a { padding: 7px 16px; border-radius: var(--radius); background: var(--primary); color: var(--on-primary); font-weight: 700; text-decoration: none; white-space: nowrap; }
 .moved-banner button { color: inherit; text-decoration: underline; }
+.moved-banner .hide { position: absolute; inset-block-start: 6px; inset-inline-end: 6px; }
 
 /* From the banner, how to get there: three small drawings of its screens, with what to press in gold. */
 .moved { justify-content: start; gap: 14px; }

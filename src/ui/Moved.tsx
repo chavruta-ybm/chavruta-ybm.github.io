@@ -1,3 +1,4 @@
+import { Icon } from './Icon'
 import { Brand } from './Brand'
 import { t } from './text'
 
@@ -5,12 +6,13 @@ import { t } from './text'
 export const PORTAL_TREE = 'https://bot-midrash.yehudae.net/portal/?act=chavruta_tree'
 
 /** Above everything, also before signing in: the tree moved to the portal, and a link to it. The site under it is as it was, for viewing. */
-export function MovedBanner({ onHow }: { onHow(): void }) {
+export function MovedBanner({ onHow, onHide }: { onHow(): void; onHide(): void }) {
   return (
     <aside className="moved-banner" aria-label={t.moved.title}>
       <p><strong>{t.moved.title}.</strong> {t.moved.onlyView}</p>
       <a href={PORTAL_TREE}>{t.moved.goBot}</a>
       <button className="quiet" onClick={onHow}>{t.howToGet}</button>
+      <button className="quiet hide" aria-label={t.moved.hide} title={t.moved.hide} onClick={onHide}><Icon name="close" /></button>
     </aside>
   )
 }

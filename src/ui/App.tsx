@@ -51,6 +51,8 @@ export function App({ store }: { store: Store }) {
   const [failed, setFailed] = useState(false)
   /** The page that shows how to get to the tree in the yeshiva's portal, from the banner. */
   const [showingWay, setShowingWay] = useState(false)
+  /** Until the site is opened again: whoever comes back to add something has to see where that is done now. */
+  const [bannerHidden, setBannerHidden] = useState(false)
   /** On a phone: only the map, without the person's details below it. */
   const [folded, setFolded] = useState(false)
   const [notice, setNotice] = useState('')
@@ -141,7 +143,7 @@ export function App({ store }: { store: Store }) {
   const graph = useMemo(() => data && buildGraph(data), [data])
 
   if (showingWay) return <Moved onStay={() => setShowingWay(false)} />
-  const banner = <MovedBanner onHow={() => setShowingWay(true)} />
+  const banner = !bannerHidden && <MovedBanner onHow={() => setShowingWay(true)} onHide={() => setBannerHidden(true)} />
   if (session && session.status !== 'ready') return <>{banner}<Gate store={store} session={session} onDone={refresh} /></>
   if (!session || !data || !graph)
     return (
