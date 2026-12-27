@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { degree } from '../domain/graph'
-import { compareNames, fullName, matchesName } from '../domain/search'
+import { compareNames, fullName, searchPeople } from '../domain/search'
 import type { Person } from '../domain/types'
 import { useApp } from './context'
 import { Icon } from './Icon'
@@ -15,7 +15,7 @@ export function PeopleView() {
   const oldestFirst = order === 'oldest'
   // Students loaded from the yeshiva's list have no chavruta yet, and are many. They show up when searched for.
   const searching = query.trim() !== ''
-  const found = data.people.filter((p) => (searching ? matchesName(p, query) : degree(graph, p.id) > 0)).sort(compareNames)
+  const { found, alike } = searching ? searchPeople(data.people, query) : { found: data.people.filter((p) => degree(graph, p.id) > 0).sort(compareNames), alike: [] }
   const waiting = searching ? 0 : data.people.length - found.length
 
   const groups = new Map<number, Person[]>()
@@ -44,7 +44,7 @@ export function PeopleView() {
           </div>
         )}
       </div>
-      {searching && found.length === 0 && <p className="muted">{t.nobodyFound}</p>}
+      {searching && found.length + alike.length === 0 && <p className="muted">{t.nobodyFound}</p>}
       {waiting > 0 && <p className="muted">{t.waiting(waiting)}</p>}
       {ordered.map(([machzor, people]) => (
         <section key={machzor} className="cohort">
@@ -61,6 +61,21 @@ export function PeopleView() {
           </ul>
         </section>
       ))}
+      {alike.length > 0 && (
+        <section className="cohort">
+          <h2>{t.alike} <span className="muted">{alike.length}</span></h2>
+          <ul>
+            {alike.map((p) => (
+              <li key={p.id}>
+                <a href={to.tree(p.id)}>
+                  <span>{fullName(p)}</span>
+                  <span className="muted">{[p.machzor && t.machzorN(p.machzor), t.count(degree(graph, p.id))].filter(Boolean).join(' · ')}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </section>
   )
 }

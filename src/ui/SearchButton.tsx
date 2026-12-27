@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { degree } from '../domain/graph'
-import { compareNames, fullName, matchesName } from '../domain/search'
+import { fullName, searchPeople } from '../domain/search'
 import { useApp } from './context'
 import { Dialog } from './Dialog'
 import { go, to } from './router'
@@ -26,7 +26,8 @@ function Search({ onClose }: { onClose(): void }) {
   const { data, graph } = useApp()
   const [query, setQuery] = useState('')
   const typed = query.trim() !== ''
-  const found = typed ? data.people.filter((p) => matchesName(p, query)).sort(compareNames) : []
+  const { found: exact, alike } = typed ? searchPeople(data.people, query) : { found: [], alike: [] }
+  const found = [...exact, ...alike]
   return (
     <Dialog title={t.searchPeople} onClose={onClose}>
       <form className="find" onSubmit={(e) => {
@@ -40,6 +41,7 @@ function Search({ onClose }: { onClose(): void }) {
         <div aria-live="polite">
           {!typed && <p className="muted">{t.searchHint}</p>}
           {typed && found.length === 0 && <p className="muted">{t.nobodyFound}</p>}
+          {alike.length > 0 && exact.length === 0 && <p className="muted">{t.onlyAlike}</p>}
         </div>
         <ul>
           {found.slice(0, SHOWN).map((p) => (

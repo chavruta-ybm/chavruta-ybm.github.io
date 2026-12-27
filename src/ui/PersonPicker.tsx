@@ -1,6 +1,6 @@
 import { useId, useState } from 'react'
 import { degree } from '../domain/graph'
-import { compareNames, fullName, matchesName, similarName } from '../domain/search'
+import { compareNames, fullName, searchPeople } from '../domain/search'
 import type { Person } from '../domain/types'
 import { useApp } from './context'
 import { t } from './text'
@@ -38,7 +38,7 @@ export function PersonPicker({ label, value, onChange, onCreate }: Props) {
     )
 
   const typed = query.trim()
-  const found = data.people.filter((p) => matchesName(p, query))
+  const { found, alike } = searchPeople(data.people, query)
   const matches = found
     .sort((a, b) => (typed ? 0 : degree(graph, b.id) - degree(graph, a.id)) || compareNames(a, b))
     .slice(0, SHOWN)
@@ -48,9 +48,9 @@ export function PersonPicker({ label, value, onChange, onCreate }: Props) {
     detail: p.machzor ? t.machzorN(p.machzor) : undefined,
     pick: () => onChange(p.id),
   }))
-  // Before a new person: whoever is here under a name that is alike, which the search itself does not find.
-  if (onCreate && typed)
-    for (const p of data.people.filter((p) => !found.includes(p) && similarName(p, { firstName: typed, lastName: '' })).slice(0, 4))
+  // Also before a new person, so that nobody is entered twice.
+  if (found.length <= SHOWN)
+    for (const p of alike.slice(0, 4))
       options.push({ key: p.id, text: t.didYouMean(fullName(p)), detail: p.machzor ? t.machzorN(p.machzor) : undefined, pick: () => onChange(p.id) })
   if (onCreate && typed) options.push({ key: 'new', text: t.addNew(typed), pick: () => onCreate(typed) })
   const current = Math.min(active, options.length - 1)

@@ -54,7 +54,7 @@ export const t = {
   confirmDeletePerson: (name: string) => `למחוק את ${name} מהעץ?`,
   confirmDeleteChavruta: 'למחוק את החברותא הזאת?',
 
-  search: 'חיפוש לפי שם', searchPeople: 'חיפוש אדם', searchHint: 'בוחרים אדם, והעץ נפתח עליו.', nobodyFound: 'לא נמצא אף אחד בשם הזה.',
+  search: 'חיפוש לפי שם', searchPeople: 'חיפוש אדם', searchHint: 'בוחרים אדם, והעץ נפתח עליו.', nobodyFound: 'לא נמצא אף אחד בשם הזה.', onlyAlike: 'אין בדיוק שם כזה. אלה שמות דומים:', alike: 'שמות דומים',
   waiting: (n: number) => (n === 1 ? 'יש עוד אדם אחד בלי חברותא רשומה. מוצאים אותו בחיפוש.' : `יש עוד ${n} אנשים בלי חברותא רשומה. מוצאים אותם בחיפוש.`),
   moreMatches: (n: number) => (n === 1 ? 'יש עוד אחד. כדאי להמשיך להקליד.' : `יש עוד ${n}. כדאי להמשיך להקליד.`),
 

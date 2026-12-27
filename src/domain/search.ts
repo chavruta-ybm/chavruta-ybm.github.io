@@ -44,8 +44,8 @@ function oneSlip(a: string, b: string): boolean {
 /** In a short name another letter is another name: דן and רן. */
 const likeWord = (a: string, b: string) => skeleton(a) === skeleton(b) || (Math.min(a.length, b.length) >= 4 && oneSlip(a, b))
 
-const nameWords = (p: { firstName: string; lastName: string }) =>
-  normalize(`${p.firstName} ${p.lastName}`).replace(/[ךםןףץ]/g, (c) => FINALS[c]!).split(' ').filter(Boolean)
+const wordsOf = (text: string) => normalize(text).replace(/[ךםןףץ]/g, (c) => FINALS[c]!).split(' ').filter(Boolean)
+const nameWords = (p: { firstName: string; lastName: string }) => wordsOf(`${p.firstName} ${p.lastName}`)
 
 /**
  * Whether two names may be one person written in two ways: another spelling, a slip of one letter in a
@@ -58,6 +58,27 @@ export function similarName(a: { firstName: string; lastName: string }, b: { fir
   if (skeleton(short.join('')) === skeleton(long.join(''))) return true
   if (short.length === long.length && short.every((w, i) => likeWord(w, long[i]!))) return true
   return short.every((w) => long.some((l) => skeleton(l) === skeleton(w))) && (short.length < long.length || long.every((w) => short.some((l) => skeleton(l) === skeleton(w))))
+}
+
+/** Whether a typed word may be the start of this one, written in another way. What is short is not guessed, or it would be like almost anything. */
+function likeStart(typed: string, word: string): boolean {
+  if (word.startsWith(typed) || likeWord(typed, word)) return true
+  if (skeleton(typed).length >= 3 && skeleton(word).startsWith(skeleton(typed))) return true
+  return typed.length >= 5 && [-1, 0, 1].some((more) => oneSlip(typed, word.slice(0, typed.length + more)))
+}
+
+/** Whom a search finds, by name: `found` by what was typed, and `alike` whoever may be meant though the name is spelled in another way. */
+export function searchPeople(people: readonly Person[], query: string): { found: Person[]; alike: Person[] } {
+  const typed = wordsOf(query)
+  const found = people.filter((p) => matchesName(p, query)).sort(compareNames)
+  if (!typed.length) return { found, alike: [] }
+  const is = new Set(found)
+  const alike = people.filter((p) => {
+    if (is.has(p)) return false
+    const words = wordsOf(fullName(p))
+    return typed.every((q) => words.some((w) => likeStart(q, w))) || similarName(p, { firstName: query, lastName: '' })
+  })
+  return { found, alike: alike.sort(compareNames) }
 }
 
 export function compareNames(a: Person, b: Person): number {

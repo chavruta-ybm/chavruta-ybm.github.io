@@ -8,7 +8,7 @@ import { sampleData } from '../src/data/sample'
 import { buildGraph, chavrutaProblem, neighborsOf, joinYears, peopleByDistance, rowsFor, shortestPath, treeFrom } from '../src/domain/graph'
 import { currentHebrewYear, formatYears, gematria, hebrewYear, parseNumeral } from '../src/domain/hebrew'
 import { layoutTree, NODE_H, NODE_W, packedLayout, radialLayout } from '../src/domain/layout'
-import { matchesName, sameName, similarName } from '../src/domain/search'
+import { matchesName, sameName, searchPeople, similarName } from '../src/domain/search'
 import type { Chavruta, Person, Seder, Snapshot } from '../src/domain/types'
 import { dayText, inBatches } from '../src/ui/HistoryView'
 import { ageText } from '../src/ui/period'
@@ -180,6 +180,21 @@ describe('names', () => {
   test('search', () => {
     for (const q of ['יונ', 'בן דוד', ' דוד  יונתן ', 'הרב יונתן', 'יוֹנָתָן']) expect(matchesName(p, q)).toBe(true)
     expect(matchesName(p, 'נתן')).toBe(false)
+  })
+  test('a name that is spelled in another way is found too, after those that are as typed', () => {
+    const people = [['יהודה', 'אייזנברג'], ['יהודה', 'איזנשטיין'], ['דן', 'כהן'], ['דניאל', 'כהנא'], ['רן', 'כהן'], ['נתנאל', 'ירדני']].map(([firstName, lastName], i) => person(`${i}`, { firstName, lastName }))
+    const search = (q: string) => Object.values(searchPeople(people, q)).map((list) => list.map((x: Person) => x.lastName))
+    expect(search('יהודה איזנברג')).toEqual([[], ['אייזנברג']])
+    expect(search('איזנבר')).toEqual([[], ['אייזנברג']]) // while still typing
+    expect(search('יהודה אייזנברג')).toEqual([['אייזנברג'], []])
+    expect(search('איזנ')).toEqual([['איזנשטיין'], ['אייזנברג']])
+    expect(search('אייזנבר׳')).toEqual([['אייזנברג'], []])
+    expect(search('נתאנל')).toEqual([[], ['ירדני']])
+    expect(search('ירדנט')).toEqual([[], ['ירדני']])
+    expect(search('דון')).toEqual([[], ['כהן']]) // and not everyone who starts so
+    expect(search('רון כהן')).toEqual([[], ['כהן']])
+    expect(search('לוי')).toEqual([[], []])
+    expect(search(' ')[1]).toEqual([])
   })
   test('same name despite spelling marks', () => expect(sameName(p, 'יונתן ', 'בן דוד')).toBe(true))
 })
