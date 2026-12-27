@@ -4,7 +4,18 @@ import { t } from './text'
 /** The tree's page in the yeshiva's student portal. Whoever is not signed in there gets the sign-in page, and from it the home page: hence the steps. */
 export const PORTAL_TREE = 'https://bot-midrash.yehudae.net/portal/?act=chavruta_tree'
 
-/** Shared mode, before anything else, also before signing in: the tree moved to the portal, and how to find it there. */
+/** Above everything, also before signing in: the tree moved to the portal, and a link to it. The site under it is as it was, for viewing. */
+export function MovedBanner({ onHow }: { onHow(): void }) {
+  return (
+    <aside className="moved-banner" aria-label={t.moved.title}>
+      <p><strong>{t.moved.title}.</strong> {t.moved.onlyView}</p>
+      <a href={PORTAL_TREE}>{t.moved.goBot}</a>
+      <button className="quiet" onClick={onHow}>{t.howToGet}</button>
+    </aside>
+  )
+}
+
+/** From the banner: how to find the tree in the portal. */
 export function Moved({ onStay }: { onStay(): void }) {
   const m = t.moved
   return (

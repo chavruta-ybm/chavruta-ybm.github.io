@@ -32,7 +32,7 @@ in `.env.example` set, it runs in **shared mode** on Supabase: [docs/SETUP-SHARE
 |---|---|
 | `src/domain/` | Plain TypeScript, no browser or React. `types.ts` data model, `graph.ts` tree, shortest path and validation, `layout.ts` radial layout, `kinship.ts` the family names on the badges (אבא, דוד…), relative to whoever is in the middle, `hebrew.ts` years and gematria, `search.ts` names, also those that are spelled in another way, `statistics.ts` the numbers of the statistics page, `generations.ts` its dynasties and machzorim, `theory.ts` the graph theory of the page about mathematics, `sample.ts` ten people linked just as the small graph of that page, so that its drawings are of real people (owner's decision), `network.ts` its social network analysis, `cliques.ts` the largest groups in which everyone learned with everyone, and which chavruta would make a larger one, `timing.ts` how long each algorithm takes, for the page about mathematics, `suggest.ts` ideas for a chavruta, `game.ts` the questions of the game |
 | `src/data/store.ts` | The interface between the app and its storage. `deviceStore.ts` and `supabaseStore.ts` implement it; `index.ts` picks one |
-| `src/ui/` | React. `App.tsx` loading and shell, `TreeView.tsx`, `PersonPanel.tsx`, `PeopleView.tsx`, `PathView.tsx`, `StatsView.tsx`, `GameView.tsx` "נחש את החברותא", `MathView.tsx` graph theory by the tree itself, from the menu only, with `drawings.ts` the small graph and the steps of the algorithms, and `formula.tsx` formulas in MathML, `Moved.tsx` where the tree is now, `SearchButton.tsx`, `AddedBy.tsx` who added a row, `HistoryView.tsx`, `MembersView.tsx` and `SuggestionsView.tsx` (admins), `forms.tsx`, `preference.ts` what is kept on the device, `Icon.tsx` the symbols on action buttons, `text.ts` every visible string |
+| `src/ui/` | React. `App.tsx` loading and shell, `TreeView.tsx`, `PersonPanel.tsx`, `PeopleView.tsx`, `PathView.tsx`, `StatsView.tsx`, `GameView.tsx` "נחש את החברותא", `MathView.tsx` graph theory by the tree itself, from the menu only, with `drawings.ts` the small graph and the steps of the algorithms, and `formula.tsx` formulas in MathML, `Moved.tsx` where the tree is now: the banner and the page of the way there, `SearchButton.tsx`, `AddedBy.tsx` who added a row, `HistoryView.tsx`, `MembersView.tsx` and `SuggestionsView.tsx` (admins), `forms.tsx`, `preference.ts` what is kept on the device, `Icon.tsx` the symbols on action buttons, `text.ts` every visible string |
 | `supabase/migrations/` | The whole backend: tables, constraints, permissions, history |
 | `tests/` | `postgres.ts` runs the real migrations in an in-process Postgres, for `database.test.ts`, `admin.test.ts`, `members.test.ts`, `corrections.test.ts` and others |
 | `.github/workflows/publish.yml` | Every push to `main`: tests, build, GitHub Pages |
@@ -174,9 +174,9 @@ table and the admin functions refuse access.
 **Not yet tested:** the admin tools on the live site, and real phones.
 
 **Moved to the yeshiva's student portal on 27 December 2026.** The data was handed over that day, and this site is viewing only.
-In shared mode every visit opens on `Moved.tsx`, before signing in: a link to the tree in the portal and three drawings of how to get
-to it, since the portal's sign-in does not lead back to the page that was asked for. Whoever cannot get in there may still view the old tree.
-If the data is ever to be edited here again, turn viewing only off and take that page out.
+In shared mode a banner (`MovedBanner` in `Moved.tsx`) is above the site, also before signing in, with a link to the tree in the portal; the site itself opens as always
+(owner's decision: not a page in its place). From it opens a page with three drawings of how to get there, since the portal's sign-in does not lead back to the page that
+was asked for. When viewing only is turned off, the banner is only before signing in: if the data is ever to be edited here again, take it out there too.
 
 Known limits:
 - A group of three is recorded as three pairs.
