@@ -288,6 +288,9 @@ textarea { resize: vertical; }
 .dynasty a { padding: 6px 12px; border: 1px solid var(--line); border-radius: 10px; }
 .dynasty a.mine { border-color: var(--gold); background: var(--gold); color: var(--on-gold); }
 .dynasty small { font-weight: 400; }
+.dynasty.clique li + li::before { content: none; }
+.cliques { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.cliques > li + li { padding-top: 10px; border-top: 1px solid var(--line); }
 .pick { display: flex; align-items: center; gap: 8px; }
 .pick select { width: auto; }
 .suggest { margin: 0; padding: 0; list-style: none; }

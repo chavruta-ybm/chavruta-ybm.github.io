@@ -3,6 +3,7 @@ import type { Activity } from '../data/store'
 import { currentHebrewYear, gematria, hebrewYear } from '../domain/hebrew'
 import { fullName } from '../domain/search'
 import { buildGraph } from '../domain/graph'
+import { largestCliques } from '../domain/cliques'
 import { dynastyOf, generations, LAST_GAP } from '../domain/generations'
 import { suggestFor } from '../domain/suggest'
 import { statistics, timeline, type Day, type Pair, type Ranked } from '../domain/statistics'
@@ -121,6 +122,28 @@ const Dynasty = ({ people, me }: { people: Person[]; me: string | null }) => (
   </ol>
 )
 
+const CLIQUES = 3
+
+/** The largest groups in which everyone learned with everyone. Mine come first. */
+function Cliques({ data, me }: { data: Snapshot; me: string | null }) {
+  const all = useMemo(() => largestCliques(buildGraph(data)), [data])
+  if (!all.length) return null
+  const mine = (group: Person[]) => group.some((p) => p.id === me)
+  const shown = [...all.filter(mine), ...all.filter((group) => !mine(group))].slice(0, CLIQUES)
+  return (
+    <Card wide title={t.statClique} note={all.length > CLIQUES ? t.cliquesMore(all.length - CLIQUES) : undefined}>
+      <p>{t.cliqueIntro(all[0]!.length)}</p>
+      <ul className="cliques">
+        {shown.map((group) => (
+          <li key={group.map((p) => p.id).join()}>
+            <ul className="dynasty clique">{group.map((p) => <li key={p.id}><a className={p.id === me ? 'mine' : undefined} href={to.tree(p.id)}>{fullName(p)}</a></li>)}</ul>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  )
+}
+
 const MACHZORIM = 6
 
 function Generations({ data, me }: { data: Snapshot; me: string | null }) {
@@ -222,6 +245,7 @@ export function StatsView() {
             <p>{t.steps(web.farthest.links)}</p>
           </Card>
         )}
+        <Cliques data={counted} me={me} />
         {s.mostChavrutot.length > 0 && <Card title={t.statMost}><Ranking rows={s.mostChavrutot} amount={t.count}>{personLink}</Ranking></Card>}
         {s.longest.length > 0 && <Card title={t.statLongest}><Ranking rows={s.longest} amount={t.yearsN}>{pairLink}</Ranking></Card>}
         {web && <Card title={t.statCenter} note={t.centerNote(web.people)}><Ranking rows={web.center} amount={(n) => t.linksAway(decimal.format(n))}>{personLink}</Ranking></Card>}

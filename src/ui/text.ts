@@ -115,6 +115,8 @@ export const t = {
   statPeople: 'אנשים עם חברותא', statPairs: 'זוגות שלמדו יחד', statSameMachzor: 'מהזוגות הם מאותו מחזור', statAverage: 'חברותות בממוצע בין שני אנשים',
   statFarthest: 'הכי רחוקים זה מזה', farthestMore: (n: number) => (n === 1 ? 'יש עוד זוג אחד רחוק באותה מידה.' : `יש עוד ${n} זוגות רחוקים באותה מידה.`),
   statMost: 'הכי הרבה חברותות', statLongest: 'הכי הרבה שנים יחד', yearsN: (n: number) => (n === 2 ? 'שנתיים' : n > 10 ? `${n} שנה` : `${n} שנים`),
+  statClique: 'הקליקה הכי גדולה', cliqueIntro: (n: number) => `${n} אנשים שכל אחד מהם למד עם כל האחרים.`,
+  cliquesMore: (n: number) => (n === 1 ? 'יש עוד קליקה אחת באותו גודל.' : `יש עוד ${n} קליקות באותו גודל.`),
   statCenter: 'הכי קרובים לכולם', centerNote: (n: number) => `מתוך ${n} האנשים שיש ביניהם שרשרת.`, linksAway: (n: string) => `${n} חברותות בממוצע`,
   statGap: 'הפרש המחזורים הכי גדול', machzorimN: (n: number) => (n === 1 ? 'מחזור אחד' : `${n} מחזורים`),
   statByYear: 'זוגות בכל שנה', statBySeder: 'זוגות בכל סדר', bySederNote: 'זוג שלמד בכמה סדרים נספר בכל אחד מהם.', statTopics: 'מה לומדים',
