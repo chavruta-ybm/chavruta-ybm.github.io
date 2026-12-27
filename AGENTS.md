@@ -60,7 +60,7 @@ in `.env.example` set, it runs in **shared mode** on Supabase: [docs/SETUP-SHARE
     nobody changed the row since; otherwise `ConflictError`. Rows without one, new or from a backup,
     replace whatever is there.
 11. **`unverified` marks a chavruta copied from an old list of planned pairs**, which may never have happened, and since 27 December 2026 also one that somebody adds of two others (owner's decision; also an admin, and whoever did not say who they are). The form sets it, since who you are is kept in the browser. It is
-    shown wherever the chavruta is. Either one of the two can confirm it (וי) or deny it, which deletes it (איקס), and one is enough (owner's decision): only they get the button.
+    shown wherever the chavruta is. Either one of the two can confirm it (וי) or deny it, which deletes it (איקס), and one is enough (owner's decision). So may an admin (owner's decision). Nobody else gets the button.
     `0007_deny_unverified.sql` lets any member delete an unverified row, and only an admin mark one as unverified. Loading the old list again would bring back what was denied.
     The database cannot check that, because who you are is kept in the browser. It is an ordinary edit, kept in the history.
 12. **A person's name and machzor** are changed at once only by that person or an admin; anyone else's change waits in

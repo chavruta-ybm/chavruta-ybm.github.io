@@ -97,10 +97,13 @@ export const t = {
 
   whoAdded: 'מי הוסיף?', addedBy: (name: string) => `הוסיף לעץ: ${name}`, addedByMe: 'הוספתם לעץ בעצמכם',
   unverified: 'לא מאומת', verifyYes: 'כן, למדנו יחד', denyYes: 'לא למדנו יחד', didYou: 'למדתם יחד?',
+  verifyOthers: 'כן, הם למדו יחד', denyOthers: 'הם לא למדו יחד', didThey: 'הם למדו יחד?',
   confirmDeny: (partner: string, when: string) => `לא למדת עם ${partner}? ${when}. החברותא הזאת תוסר מהעץ.`,
   confirmVerify: (partner: string, when: string) => `למדת עם ${partner}? ${when}`,
-  ofOthers: 'החברותא תסומן "לא מאומת", עד שאחד מהשניים יאשר שלמדו יחד.',
-  overlapUnverified: 'החברותא הזאת כבר רשומה, אבל עוד לא מאומתת. כל אחד מהשניים יכול לאמת אותה: לוחצים "לאמת" לידה ברשימת החברותות שלו.',
+  confirmDenyOthers: (a: string, b: string, when: string) => `${a} ו${b} לא למדו יחד? ${when}. החברותא הזאת תוסר מהעץ.`,
+  confirmVerifyOthers: (a: string, b: string, when: string) => `${a} ו${b} למדו יחד? ${when}`,
+  ofOthers: 'החברותא תסומן "לא מאומת", עד שאחד מהשניים או מנהל יאשר שלמדו יחד.',
+  overlapUnverified: 'החברותא הזאת כבר רשומה, אבל עוד לא מאומתת. כל אחד מהשניים, או מנהל, יכול לאמת אותה: לוחצים על הווי לידה, ברשימת החברותות של אחד מהם.',
 
   kinIs: (name: string, kin: string, of: string) => `${name} הוא ${kin} של ${of}`,
   kinIsYours: (name: string, kin: string) => `${name} הוא ${kin} שלך`,

@@ -59,17 +59,20 @@ export function PersonPanel({ person, folded, onFold }: { person: Person; folded
   const direct = editsNow(app.store, app.session, me, person.id)
   const mySuggestion = !app.admin && app.suggestions.find((s) => s.person.id === person.id)
 
-  /** Only one of the two can say whether it happened, from either one's page. */
+  /** One of the two says whether it happened, from either one's page. So may an admin (owner's decision). */
   const mine = (c: Chavruta) => me !== null && (c.personA === me || c.personB === me)
 
-  const partnerIn = (c: Chavruta) => fullName(graph.people.get(c.personA === me ? c.personB : c.personA)!)
+  const nameIn = (id: string) => fullName(graph.people.get(id)!)
+  /** As a question to one of the two, or to an admin about the two. */
+  const asked = (c: Chavruta, ofMine: typeof t.confirmVerify, ofOthers: typeof t.confirmVerifyOthers) =>
+    mine(c) ? ofMine(nameIn(c.personA === me ? c.personB : c.personA), whenText(c)) : ofOthers(nameIn(c.personA), nameIn(c.personB), whenText(c))
 
   async function deny(c: Chavruta) {
-    if (await app.confirm(t.confirmDeny(partnerIn(c), whenText(c)), t.denyYes)) await app.change(() => app.store.deleteChavruta(c.id), t.deleteFailed)
+    if (await app.confirm(asked(c, t.confirmDeny, t.confirmDenyOthers), mine(c) ? t.denyYes : t.denyOthers)) await app.change(() => app.store.deleteChavruta(c.id), t.deleteFailed)
   }
 
   async function verify(c: Chavruta) {
-    if (!(await app.confirm(t.confirmVerify(partnerIn(c), whenText(c)), t.verifyYes))) return
+    if (!(await app.confirm(asked(c, t.confirmVerify, t.confirmVerifyOthers), mine(c) ? t.verifyYes : t.verifyOthers))) return
     const failure = await save(app, { chavrutot: [{ ...c, unverified: false }] })
     if (failure) app.notify(failure)
   }
@@ -121,10 +124,10 @@ export function PersonPanel({ person, folded, onFold }: { person: Person; folded
                   {c.topic && <span className="muted"> · {c.topic}</span>}
                   {c.unverified && <span className="unverified">{t.unverified}</span>}
                 </span>
-                {c.unverified && mine(c) && !app.readOnly && (
-                  <span className="verify" role="group" aria-label={`${t.didYou} ${fullName(other)}, ${whenText(c)}`}>
-                    <button onClick={() => void verify(c)} aria-label={t.verifyYes} title={t.verifyYes}><Icon name="check" /></button>
-                    <button onClick={() => void deny(c)} aria-label={t.denyYes} title={t.denyYes}><Icon name="close" /></button>
+                {c.unverified && (mine(c) || app.admin) && !app.readOnly && (
+                  <span className="verify" role="group" aria-label={`${mine(c) ? t.didYou : t.didThey} ${fullName(other)}, ${whenText(c)}`}>
+                    <button onClick={() => void verify(c)} aria-label={mine(c) ? t.verifyYes : t.verifyOthers} title={mine(c) ? t.verifyYes : t.verifyOthers}><Icon name="check" /></button>
+                    <button onClick={() => void deny(c)} aria-label={mine(c) ? t.denyYes : t.denyOthers} title={mine(c) ? t.denyYes : t.denyOthers}><Icon name="close" /></button>
                   </span>
                 )}
                 {!app.readOnly && <button className="quiet" onClick={() => app.editChavruta({ existing: c })}

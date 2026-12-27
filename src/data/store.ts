@@ -65,7 +65,7 @@ export interface Activity {
   contributors: number
   /** Rows from lists that were loaded. They are not in `days`. */
   loaded: number
-  /** Chavrutas of an old list that one of the two confirmed. */
+  /** Chavrutas of an old list that one of the two, or an admin, confirmed. */
   confirmed: number
   /** Only days on which something was done, the first one first. */
   days: ActivityDay[]
