@@ -341,9 +341,6 @@ describe('kinship', () => {
       people: ids.map((id, i) => ({ ...person(id), machzor: machzorim[i]! })),
       chavrutot: ids.map((id, i) => ({ ...pair(id, ids[(i + 1) % 6]!, 5780), sameShiur: equals.includes(i) })),
     })
-    // By one way he is a father and by the other a son: the older is the father.
-    const g = ring(['a', 'c', 'f', 'b', 'd', 'e'], [45, 45, 45, 40, 40, 50], [4])
-    expect([kinText(kinOf(g, 'a', isNamed).get('b')), kinText(kinOf(g, 'b', isNamed).get('a'))]).toEqual(['אבא', 'בן'])
     let seed = 7
     const rnd = (n: number) => Math.floor((seed = (seed * 48271) % 2147483647) / 65536) % n
     let compared = 0
@@ -358,12 +355,12 @@ describe('kinship', () => {
     expect(compared).toBeGreaterThan(1000)
   })
   test('of two chains as short, the badge is by the one that gives a name', () => {
-    const machzorim = { a: 50, b: 45, c: 50, d: 47 }
+    const machzorim = { a: 50, b: 44, c: 45, d: 45 } // by b another son of the father, and by c the father's brother
     const g = buildGraph({
       people: Object.entries(machzorim).map(([id, machzor]) => ({ ...person(id), machzor })),
       chavrutot: [pair('a', 'b', 5780), pair('b', 'd', 5780), pair('a', 'c', 5780), pair('c', 'd', 5780)],
     })
-    expect(kinText(kinOf(g, 'a', isNamed).get('d'))).toBe('אבא')
+    expect(kinText(kinOf(g, 'a', isNamed).get('d'))).toBe('דוד')
   })
   test('fathers and sons, four generations each way and no name after that', () => {
     expect(line([50, 48, 45, 40, 35, 30])).toEqual(['אבא', 'סבא', 'סבא רבה', 'סבא רבה־רבה', ''])
@@ -390,26 +387,21 @@ describe('kinship', () => {
       })
       return ['r', 'x', 'y'].map((_, i) => kinStepsText(kinSteps(['s', 'r', 'x', 'y'].slice(0, i + 2), g, (k) => kinText(k) !== '')))
     }
-    expect(between(20, 43)).toEqual(['אבא', 'בן אחר של אבא', 'בן אחר של אבא'])
-    expect(between(43, 43)).toEqual(['אבא', 'בן אחר של אבא', 'בן אחר של אבא'])
-    expect(between(null, null)).toEqual(['אבא', 'בן אחר של אבא', 'בן אחר של אבא'])
-    expect(between(20, 47)).toEqual(['אבא', 'אח', 'אח'])
-    expect(between(43, 43, true)).toEqual(['אח', 'אחיין', 'אחיין'])
+    expect(between(20, 43)).toEqual(['אבא', 'בן אחר של אבא', 'אח של בן אחר של אבא'])
+    expect(between(43, 43)).toEqual(['אבא', 'בן אחר של אבא', 'אח של בן אחר של אבא'])
+    expect(between(null, null)).toEqual(['אבא', 'בן אחר של אבא', 'אח של בן אחר של אבא'])
+    expect(between(20, 47)).toEqual(['אבא', 'אח', 'אח של אח'])
+    expect(between(43, 43, true)).toEqual(['אח', 'אחיין', 'אח של אחיין'])
   })
-  test('a brother of a son, a nephew, an uncle or a cousin is one too', () => {
-    expect(line([50, 55, 55, 60, 60])).toEqual(['בן', 'בן', 'נכד', 'נכד'])
-    expect(line([50, 50, 50, 55, 55])).toEqual(['אח', 'אח', 'אחיין', 'אחיין'])
-    expect(line([50, 45, 45, 45, 50, 50])).toEqual(['אבא', 'דוד', 'דוד', 'בן דוד', 'בן דוד'])
-  })
-  test('a long chain through another son has a name from both sides', () => {
-    expect(line([45, 46, 47, 46, 45, 47]).at(-1)).toBe('אחיין')
-    expect(line([47, 45, 46, 47, 46, 45]).at(-1)).toBe('דוד')
+  test('a brother of a brother or of an uncle is one too, and of a son, a nephew or a cousin is not', () => {
+    expect(line([50, 55, 55, 60, 60])).toEqual(['בן', '', '', ''])
+    expect(line([50, 50, 50, 55, 55])).toEqual(['אח', 'אח', 'אחיין', ''])
+    expect(line([50, 45, 45, 45, 50, 50])).toEqual(['אבא', 'דוד', 'דוד', 'בן דוד', ''])
   })
   test('marked as equals, although their machzorim differ', () => expect(line([50, 45, 47], [1])).toEqual(['אבא', 'דוד']))
   test('no name after a missing machzor, or for whoever is no relative', () => {
     expect(line([50, null, 40])).toEqual(['', ''])
     expect(line([50, 55, 45, 60])).toEqual(['בן', '', ''])
-    expect(line([50, 50, 45])).toEqual(['אח', 'אבא'])
   })
   test('a chain with no name of its own is told in the fewest names, the nearest first', () => {
     const names = (machzorim: (number | null)[]) => {
@@ -420,9 +412,10 @@ describe('kinship', () => {
       })
       return kinStepsText(kinSteps(ids, g, (k) => kinText(k) !== ''))
     }
-    expect(names([50, 48, 48, 45, 40, 40])).toEqual('אח של סבא רבה')
+    expect(names([50, 48, 48, 45, 40, 40])).toEqual('אח של סבא אחר של דוד')
     expect(names([50, 48, 45, 40, 42])).toEqual('בן אחר של סבא רבה')
-    expect(names([43, 20, 47, 47])).toEqual('בן אחר של אבא')
+    expect(names([43, 20, 47, 47])).toEqual('אח של בן אחר של אבא')
+    expect(names([50, 50, 45])).toEqual('אבא אחר של אח')
     expect(names([50, 55, 45])).toEqual('אבא אחר של בן')
     expect(names([50, 48, 45])).toEqual('סבא')
     expect(names([50, 50, 52, 54])).toEqual('בן של אחיין') // not אח, נכד: the longer name first
@@ -431,11 +424,11 @@ describe('kinship', () => {
     expect(names([50, 48, 45, null])).toEqual('חברותא של סבא')
     expect(names([50, null])).toEqual('חברותא')
   })
-  test('a brother\'s father is the father, and two fathers of one son are brothers only in one machzor', () => {
-    expect(line([50, 50, 45, 40, 40])).toEqual(['אח', 'אבא', 'סבא', ''])
-    expect(line([50, 45, 45, 40])).toEqual(['אבא', 'דוד', 'סבא'])
-    expect(line([50, 55, 50, 45])).toEqual(['בן', 'אח', 'אבא'])
-    expect(line([50, 45, 50, 45])).toEqual(['אבא', 'אח', 'דוד'])
+  test('who did not learn with him is no father, and who did not learn with the father is no uncle, though of the same machzor', () => {
+    expect(line([50, 50, 45, 40, 40])).toEqual(['אח', '', '', ''])
+    expect(line([50, 45, 45, 40])).toEqual(['אבא', 'דוד', ''])
+    expect(line([50, 55, 50, 45])).toEqual(['בן', '', ''])
+    expect(line([50, 45, 50, 45])).toEqual(['אבא', 'אח', ''])
     expect(line([50, 55, 48])).toEqual(['בן', ''])
   })
   test('no chain contradicts itself: the names both ways agree, and a father is never the younger one', () => {
@@ -455,7 +448,7 @@ describe('kinship', () => {
       if (there?.[0] === 0) expect([machzorim, last > first]).toEqual([machzorim, true])
       if (there?.join() === '1,1') expect([machzorim, last]).toEqual([machzorim, first])
     }
-    expect(both).toBeGreaterThan(300)
+    expect(both).toBeGreaterThan(100)
   })
 })
 

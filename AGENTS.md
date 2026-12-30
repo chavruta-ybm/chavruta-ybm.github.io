@@ -68,7 +68,7 @@ in `.env.example` set, it runs in **shared mode** on Supabase: [docs/SETUP-SHARE
     For this the database knows who an account is (`members.person_id`): set once, on the first save of one's own details, and
     cleared only by an admin, under חברים והרשאות. "זה אני" by itself is still only in the browser.
 13. **Family names** (`kinship.ts`, owner's decisions): a brother is an equal, so two sons of one father are brothers only in the same machzor;
-    otherwise "בן אחר של אבא". A brother's father, brother and son are father, brother and nephew. A rabbi is a father to a student unless the machzorim
+    otherwise "בן אחר של אבא". A name is only for a chain that goes up, then along, then down: an uncle learned with the father himself, and a father with him himself, so a brother's father is "אבא אחר של אח" and has no badge. A rabbi is a father to a student unless the machzorim
     or the mark on the pair say otherwise. A badge is by all the years, also when one year is chosen, and by every chain that is as short; of several names, `kinRank` picks one, the same from both sides (when one chain says father and another son, the older is the father). The person's page lists the family by name (`byKin`). A link with a missing machzor is "חברותא". A test runs every chain of up to five and checks that both directions agree.
 14. **Every member sees who added a row** (owner's decision), from `created_by`, by the button of `AddedBy.tsx`. `contributors()` in
     `0008_who_added.sql` gives names only, never emails. A list that was loaded is by whoever loaded it.

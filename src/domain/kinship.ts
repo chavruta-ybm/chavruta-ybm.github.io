@@ -17,15 +17,14 @@ export type Kin = readonly [up: number, down: number]
 
 /**
  * On the way along a chain. `below` is who the last step up was from: the son through whom his
- * father is reached. `above` is who the steps down were from, the
- * last one last: the fathers through whom their sons are reached. A brother's father is not in it.
+ * father is reached. `sons`: we went down to a son already.
  * `other`: another son of the father, who is no relative himself.
  */
-interface Place { kin: Kin; below: Person | null; above: readonly Person[]; other?: boolean }
+interface Place { kin: Kin; below: Person | null; sons: boolean; other?: boolean }
 
 const kinAt = (place: Place | undefined): Kin | undefined => (place?.other ? undefined : place?.kin)
 
-const start: Place = { kin: [0, 0], below: null, above: [] }
+const start: Place = { kin: [0, 0], below: null, sons: false }
 
 /** As `relation`, but a rabbi is a father to a student also when their machzorim do not say so. Only the mark on the pair makes them equals. */
 function familyStep(person: Person, other: Person, periods: Chavruta[]): 'older' | 'younger' | 'equal' | null {
@@ -38,28 +37,24 @@ const sameLevel = (a: Person, b: Person) => familyStep(a, b, []) === 'equal'
 
 /**
  * One more link of a chain. An older chavruta is a father, a younger one a son and an equal a
- * brother. What follows from that:
- * - A brother's brother, father and son are a brother, the father and a nephew, and so on up and down.
- * - Two sons of one father are brothers only if they are of the same machzor, and so are two
- *   fathers of one son. Otherwise the second is no relative, nor are his sons, but
- *   another father of his, of the first one's machzor: the father's brother, to whom the first is a nephew.
+ * brother. A name is only up, then along, then down (owner's decision):
+ * - An uncle is who learned with the father himself, and a father only who learned with him himself. A
+ *   brother's father, a son's brother or another father of a son are no relatives.
+ * - Two sons of one father are brothers only if they are of the same machzor. Otherwise the second
+ *   (`other`) has no name, nor have his sons.
  */
 function nextPlace(from: Place | undefined, graph: Graph, a: string, b: string): Place | undefined {
   if (!from) return undefined
-  const { kin: [up, down], below, above } = from
+  const { kin: [up, down], below, sons } = from
   const [person, other] = [graph.people.get(a)!, graph.people.get(b)!]
   switch (familyStep(person, other, graph.adjacency.get(a)!.get(b)!)) {
-    case 'equal':
-      return down === 0 ? { kin: [up + 1, 1], below, above: [] } : from
     case 'younger':
-      return { kin: [up, down + 1], below, above: [...above, person], other: from.other || (below !== null && down === 0 && !sameLevel(below, other)) }
-    case 'older': {
-      if (down === 0) return { kin: [up + 1, 0], below: person, above }
-      const father = above[above.length - 1]
-      if (!father) return { kin: [up, 0], below: person, above } // a brother's father
-      if (!sameLevel(father, other)) return undefined
-      return { kin: down === 1 ? [up + 1, 1] : [up, down - 1], below, above: above.slice(0, -1), other: down > 1 && from.other } // as a brother of the father we came through
-    }
+      return { kin: [up, down + 1], below, sons: true, other: from.other || (below !== null && down === 0 && !sameLevel(below, other)) }
+    case 'equal':
+      if (sons) return undefined
+      return down === 0 ? { kin: [up + 1, 1], below, sons } : from
+    case 'older':
+      return down === 0 ? { kin: [up + 1, 0], below: person, sons } : undefined
     default:
       return undefined
   }
@@ -98,7 +93,7 @@ export function kinOf(graph: Graph, center: string, hasName: (kin: Kin) => boole
       for (const from of places.values()) {
         const place = nextPlace(from, graph, id, other)
         if (!place || place.kin[0] > 4 || next.places.size >= MOST_PLACES) continue // higher than that no one has a name again
-        const key = [place.kin, place.other, level(place.below), ...place.above.map(level)].join('|') // two that go on alike are one
+        const key = [place.kin, place.other, level(place.below), place.sons].join('|') // two that go on alike are one
         if (!next.places.has(key)) next.places.set(key, place)
       }
     }
